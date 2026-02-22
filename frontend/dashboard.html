@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>myGPT Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#3c83f6",
+                        "background-light": "#f5f7f8",
+                        "background-dark": "#101722",
+                    },
+                    fontFamily: {
+                        "display": ["Inter", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .active-nav {
+            background-color: rgba(60, 131, 246, 0.1);
+            color: #3c83f6;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen">
+<!-- Mobile Sidebar / Drawer (Hidden by default in a real app, visible here for design) -->
+<!-- In a functional UI, this would be toggled via JS -->
+<div aria-modal="true" class="fixed inset-0 z-50 overflow-hidden hidden" id="sidebar" role="dialog">
+<div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"></div>
+<div class="fixed inset-y-0 left-0 flex max-w-full">
+<div class="w-80 bg-white dark:bg-background-dark shadow-xl flex flex-col h-full">
+<div class="p-6 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
+<div class="flex items-center gap-2">
+<div class="size-8 bg-primary rounded-lg flex items-center justify-center text-white">
+<span class="material-symbols-outlined">bolt</span>
+</div>
+<span class="text-xl font-bold tracking-tight">myGPT</span>
+</div>
+<button class="text-slate-400 hover:text-slate-600">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<nav class="flex-1 px-4 py-6 space-y-2">
+<a class="flex items-center gap-3 px-4 py-3 rounded-xl active-nav font-semibold transition-colors" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+                        Dashboard
+                    </a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium transition-colors" href="#">
+<span class="material-symbols-outlined">cloud_upload</span>
+                        Upload Documents
+                    </a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium transition-colors" href="#">
+<span class="material-symbols-outlined">chat_bubble</span>
+                        Chat
+                    </a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium transition-colors" href="#">
+<span class="material-symbols-outlined">settings</span>
+                        Settings
+                    </a>
+</nav>
+<div class="p-4 border-t border-slate-100 dark:border-slate-800 mt-auto">
+<div class="flex items-center gap-3 p-2">
+<div class="size-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold">JD</div>
+<div class="flex-1 overflow-hidden">
+<p class="text-sm font-semibold truncate">John Doe</p>
+<p class="text-xs text-slate-500 truncate">Pro Account</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Main Content Panel -->
+<div class="flex flex-col min-h-screen">
+<!-- Header -->
+<header class="sticky top-0 z-30 bg-white/80 dark:bg-background-dark/80 backdrop-blur-md border-b border-slate-100 dark:border-slate-800 px-4 h-16 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<button class="p-2 -ml-2 text-slate-600 dark:text-slate-400">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<h1 class="text-lg font-bold tracking-tight">myGPT</h1>
+</div>
+<div class="flex items-center gap-3">
+<button class="size-9 rounded-full overflow-hidden border-2 border-slate-50 dark:border-slate-800">
+<img class="w-full h-full object-cover" data-alt="User profile avatar smiling" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCzV8Wi4wqD9AJkzDmuP7wDE3eZHipOV8anIWZOPP5HKP1XD4lzSk3cMmV-iL4Jh8Vz7ktukVjHochcZnPOhOtWeCbdzIWqUazAP8DmKkZbukMW5jyh0dftQsexgnk8-rm3MI36uX_UWyXgTWWjIpousO_SnAWlc92G4qEFKBTMaJRub5UGFwaUk3uSkX3Un-SnacQ3bF7V5RS9NjCnfQAEflNurvAaS3-z2ZQzW8PKA5Pxu0JH7CrmgwHt8Jv30u01vBqJL6Kv_kj4"/>
+</button>
+</div>
+</header>
+<main class="flex-1 overflow-y-auto p-4 md:p-8 max-w-5xl mx-auto w-full space-y-6">
+<!-- Greeting -->
+<div>
+<h2 class="text-2xl font-bold">Welcome back, John</h2>
+<p class="text-slate-500 dark:text-slate-400">Here's what's happening with your documents today.</p>
+</div>
+<!-- Stats Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm">
+<div class="flex items-center gap-3 mb-4">
+<div class="p-2 bg-primary/10 rounded-lg">
+<span class="material-symbols-outlined text-primary">description</span>
+</div>
+<span class="font-medium text-slate-600 dark:text-slate-400">Total Documents</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-4xl font-bold">12</span>
+<span class="text-sm text-emerald-500 font-medium">+2 this week</span>
+</div>
+</div>
+<div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm">
+<div class="flex items-center gap-3 mb-4">
+<div class="p-2 bg-primary/10 rounded-lg">
+<span class="material-symbols-outlined text-primary">hard_drive</span>
+</div>
+<span class="font-medium text-slate-600 dark:text-slate-400">Storage Usage</span>
+</div>
+<div class="flex items-center justify-between mb-2">
+<span class="text-2xl font-bold">45MB</span>
+<span class="text-xs font-medium text-slate-500">of 100MB</span>
+</div>
+<div class="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+<div class="bg-primary h-full" style="width: 45%;"></div>
+</div>
+</div>
+</div>
+<!-- Recent Uploads Section -->
+<div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden">
+<div class="px-6 py-4 border-b border-slate-50 dark:border-slate-800 flex items-center justify-between">
+<h3 class="font-bold text-lg">Recent Uploads</h3>
+<button class="text-primary text-sm font-semibold hover:underline">View all</button>
+</div>
+<div class="divide-y divide-slate-50 dark:divide-slate-800">
+<div class="flex items-center gap-4 px-6 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+<div class="size-10 rounded-lg bg-red-100 text-red-600 flex items-center justify-center">
+<span class="material-symbols-outlined">picture_as_pdf</span>
+</div>
+<div class="flex-1 min-w-0">
+<p class="font-semibold truncate">Project_Proposal_v2.pdf</p>
+<p class="text-xs text-slate-500">2.4 MB • 2 hours ago</p>
+</div>
+<button class="text-slate-400 hover:text-slate-600">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</div>
+<div class="flex items-center gap-4 px-6 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+<div class="size-10 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center">
+<span class="material-symbols-outlined">description</span>
+</div>
+<div class="flex-1 min-w-0">
+<p class="font-semibold truncate">Meeting_Notes_Aug24.docx</p>
+<p class="text-xs text-slate-500">1.1 MB • Yesterday</p>
+</div>
+<button class="text-slate-400 hover:text-slate-600">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</div>
+<div class="flex items-center gap-4 px-6 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+<div class="size-10 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+<span class="material-symbols-outlined">article</span>
+</div>
+<div class="flex-1 min-w-0">
+<p class="font-semibold truncate">Technical_Specs_Draft.txt</p>
+<p class="text-xs text-slate-500">45 KB • 3 days ago</p>
+</div>
+<button class="text-slate-400 hover:text-slate-600">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Quick Action -->
+<div class="pb-12 md:pb-8">
+<button class="w-full bg-primary hover:bg-primary/90 text-white p-4 rounded-2xl flex items-center justify-center gap-3 font-bold text-lg shadow-lg shadow-primary/20 transition-all active:scale-[0.98]">
+<span class="material-symbols-outlined">forum</span>
+                    Start Chatting
+                </button>
+<p class="text-center text-sm text-slate-400 mt-4">Ask anything about your uploaded documents</p>
+</div>
+</main>
+<!-- Bottom Tab Bar (Mobile Only) -->
+<nav class="md:hidden sticky bottom-0 bg-white/90 dark:bg-background-dark/90 backdrop-blur-lg border-t border-slate-100 dark:border-slate-800 px-6 py-3 flex justify-between items-center">
+<a class="flex flex-col items-center gap-1 text-primary" href="#">
+<span class="material-symbols-outlined font-bold">home</span>
+<span class="text-[10px] font-bold">Home</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">cloud_upload</span>
+<span class="text-[10px] font-bold">Upload</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">chat</span>
+<span class="text-[10px] font-bold">Chat</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span class="text-[10px] font-bold">Settings</span>
+</a>
+</nav>
+</div>
+</body></html>

@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+python-multipart
+pdfplumber
+requests
+numpy
+python-dotenv
+sqlalchemy
+aiosqlite
+chromadb

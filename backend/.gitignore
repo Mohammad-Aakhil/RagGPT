@@ -1,0 +1,11 @@
+# Local runtime data
+data/
+*.db
+*.sqlite3
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Local env
+.env

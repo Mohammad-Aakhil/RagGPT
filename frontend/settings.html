@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#3c83f6",
+                        "background-light": "#f5f7f8",
+                        "background-dark": "#101722",
+                    },
+                    fontFamily: {
+                        "display": ["Inter", "sans-serif"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<title>myGPT Settings</title>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="font-display bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 antialiased">
+<div class="relative flex min-h-screen w-full flex-col overflow-x-hidden">
+<!-- Header -->
+<header class="sticky top-0 z-10 flex items-center bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 p-4">
+<button class="flex size-10 items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+<span class="material-symbols-outlined text-slate-600 dark:text-slate-400">arrow_back</span>
+</button>
+<h1 class="ml-2 text-xl font-bold leading-tight tracking-tight">Settings</h1>
+<div class="ml-auto">
+<span class="text-xs font-medium text-slate-400 px-2 py-1 bg-slate-100 dark:bg-slate-800 rounded">v2.4.0</span>
+</div>
+</header>
+<main class="flex-1 flex flex-col max-w-2xl mx-auto w-full p-4 space-y-8 pb-32">
+<!-- Section 1: API Configuration -->
+<section class="space-y-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl">key</span>
+<h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">API Configuration</h2>
+</div>
+<div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+<label class="flex flex-col gap-2">
+<span class="text-sm font-semibold text-slate-700 dark:text-slate-300">OpenRouter API Key</span>
+<div class="relative flex w-full items-center">
+<input class="form-input w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-slate-900 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all placeholder:text-slate-400" placeholder="Enter your API key" type="password" value="sk-or-v1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"/>
+<button class="absolute right-3 flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+<span class="material-symbols-outlined">visibility_off</span>
+</button>
+</div>
+<p class="text-xs text-slate-500 mt-1">Used to connect to various AI models via OpenRouter. Keys are stored locally.</p>
+</label>
+</div>
+</section>
+<!-- Section 2: Model Preferences -->
+<section class="space-y-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl">psychology</span>
+<h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">Model Preferences</h2>
+</div>
+<div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+<div class="flex flex-col gap-2">
+<span class="text-sm font-semibold text-slate-700 dark:text-slate-300">Default AI Model</span>
+<div class="relative">
+<select class="form-select w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 appearance-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all">
+<option value="gpt-4o">GPT-4o (Omni)</option>
+<option selected="" value="claude-3.5-sonnet">Claude 3.5 Sonnet</option>
+<option value="llama-3-70b">Llama 3 70B</option>
+<option value="gemini-pro">Gemini Pro 1.5</option>
+</select>
+<div class="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+<span class="material-symbols-outlined text-slate-400">expand_more</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 4: Theme Toggle -->
+<section class="space-y-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl">palette</span>
+<h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">Appearance</h2>
+</div>
+<div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="text-sm font-semibold text-slate-700 dark:text-slate-300">Dark Mode</span>
+<span class="text-xs text-slate-500">Current: Light Mode</span>
+</div>
+<button class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-slate-200 dark:bg-slate-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
+<span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 translate-x-0"></span>
+</button>
+</div>
+</div>
+</section>
+<!-- Section 3: Danger Zone -->
+<section class="space-y-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-red-500 text-xl">warning</span>
+<h2 class="text-sm font-bold uppercase tracking-wider text-red-500">Danger Zone</h2>
+</div>
+<div class="bg-red-50/50 dark:bg-red-950/10 rounded-xl border border-red-100 dark:border-red-900/30 p-4 space-y-3">
+<button class="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-red-500/50 py-3 text-sm font-bold text-red-600 dark:text-red-500 hover:bg-red-500 hover:text-white transition-all">
+<span class="material-symbols-outlined text-lg">delete_sweep</span>
+                        Clear Chat History
+                    </button>
+<button class="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-red-500/50 py-3 text-sm font-bold text-red-600 dark:text-red-500 hover:bg-red-500 hover:text-white transition-all">
+<span class="material-symbols-outlined text-lg">folder_delete</span>
+                        Delete All Documents
+                    </button>
+<p class="text-center text-[10px] text-red-400 dark:text-red-600/70 font-medium px-4">This action is permanent and cannot be undone.</p>
+</div>
+</section>
+</main>
+<!-- Bottom Navigation Bar -->
+<nav class="fixed bottom-0 left-0 right-0 z-20 border-t border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md px-4 pb-6 pt-2">
+<div class="flex gap-2 max-w-2xl mx-auto">
+<a class="flex flex-1 flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 hover:text-primary transition-colors py-1" href="#">
+<span class="material-symbols-outlined">chat_bubble</span>
+<p class="text-[10px] font-bold uppercase tracking-tighter">Chat</p>
+</a>
+<a class="flex flex-1 flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 hover:text-primary transition-colors py-1" href="#">
+<span class="material-symbols-outlined">description</span>
+<p class="text-[10px] font-bold uppercase tracking-tighter">Docs</p>
+</a>
+<a class="flex flex-1 flex-col items-center justify-center gap-1 text-primary py-1" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1">settings</span>
+<p class="text-[10px] font-bold uppercase tracking-tighter">Settings</p>
+</a>
+</div>
+</nav>
+</div>
+</body></html>
