@@ -4,13 +4,39 @@ from pydantic import BaseModel, EmailStr, Field
 
 
 class ChatRequest(BaseModel):
-    question: str
+    question: str = Field(min_length=1, max_length=2000)
     selected_document_id: Optional[str] = None
+
+
+class SourceChunk(BaseModel):
+    document_id: str
+    filename: str
+    page: int
+    chunk_index: int
+    text: str
+    score: float = Field(description="Cosine similarity between the question and this chunk (0-1).")
 
 
 class ChatResponse(BaseModel):
     answer: str
-    chunks: Optional[List[str]] = None
+    sources: List[SourceChunk] = []
+    grounded: bool = Field(
+        default=False,
+        description="True when the answer was generated from retrieved document context.",
+    )
+
+
+class ChatHistoryMessage(BaseModel):
+    id: str
+    role: str
+    content: str
+    document_id: Optional[str] = None
+    sources: List[SourceChunk] = []
+    created_at: str
+
+
+class ChatHistoryResponse(BaseModel):
+    messages: List[ChatHistoryMessage]
 
 
 class UploadResponse(BaseModel):

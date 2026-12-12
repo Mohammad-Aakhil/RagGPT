@@ -1,8 +1,9 @@
 from typing import Any
-from sqlalchemy import desc, func, select
+from sqlalchemy import delete, desc, func, select
 
 from backend.db.entities import Document, DocumentChunk
 from backend.db.session import AsyncSessionLocal
+from backend.utils.timeutils import iso_utc
 
 
 async def count_documents_for_user(user_id: str) -> int:
@@ -48,13 +49,23 @@ async def save_document_and_chunks(
         await session.commit()
 
 
-async def delete_document_and_chunks(document_id: str, user_id: str) -> None:
+async def get_document_for_user(document_id: str, user_id: str) -> Document | None:
+    async with AsyncSessionLocal() as session:
+        statement = select(Document).where(Document.id == document_id, Document.user_id == user_id)
+        return await session.scalar(statement)
+
+
+async def delete_document_and_chunks(document_id: str, user_id: str) -> bool:
+    """Delete the document row (chunk rows cascade). Returns False if it did not exist."""
     async with AsyncSessionLocal() as session:
         statement = select(Document).where(Document.id == document_id, Document.user_id == user_id)
         document = await session.scalar(statement)
-        if document:
-            await session.delete(document)
-            await session.commit()
+        if document is None:
+            return False
+        await session.execute(delete(DocumentChunk).where(DocumentChunk.document_id == document_id))
+        await session.delete(document)
+        await session.commit()
+        return True
 
 
 async def document_exists_for_user(document_id: str, user_id: str) -> bool:
@@ -81,7 +92,7 @@ async def list_recent_documents(user_id: str, limit: int = 50) -> list[dict[str,
                 "file_size_bytes": item.file_size_bytes,
                 "page_count": item.page_count,
                 "chunk_count": item.chunk_count,
-                "created_at": item.created_at.isoformat(),
+                "created_at": iso_utc(item.created_at),
             }
             for item in documents
         ]
