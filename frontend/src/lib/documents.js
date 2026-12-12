@@ -31,6 +31,6 @@ export function normalizeDocuments(payload) {
     chunkCount: Number(item.chunk_count) || 0,
     createdAt: item.created_at,
     status: "Processed",
-    icon: "picture_as_pdf",
+    icon: item.filename?.toLowerCase().endsWith(".pdf") ? "picture_as_pdf" : "description",
   }));
 }

@@ -57,13 +57,25 @@ export async function getDocuments() {
   });
 }
 
-export async function uploadPdf(file) {
+export async function uploadDocument(file) {
   const formData = new FormData();
   formData.append("file", file);
   return apiRequest("/upload", {
     method: "POST",
     body: formData,
   });
+}
+
+export async function deleteDocument(documentId) {
+  return apiRequest(`/documents/${encodeURIComponent(documentId)}`, { method: "DELETE" });
+}
+
+export async function getChatHistory() {
+  return apiRequest("/chat/history", { method: "GET" });
+}
+
+export async function clearChatHistory() {
+  return apiRequest("/chat/history", { method: "DELETE" });
 }
 
 export async function askQuestion(question, selectedDocumentId = null) {

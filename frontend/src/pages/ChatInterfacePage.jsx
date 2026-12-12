@@ -1,9 +1,25 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AuthRequiredCard from "../components/AuthRequiredCard.jsx";
-import { askQuestion, getDocuments } from "../lib/api";
+import { askQuestion, clearChatHistory, getChatHistory, getDocuments } from "../lib/api";
 import { normalizeDocuments } from "../lib/documents";
 import { isAuthenticated } from "../lib/auth";
+
+const WELCOME_MESSAGE = {
+  role: "assistant",
+  text: "Upload a PDF or text file from the Files page, then ask a question here. I answer only from your documents and show the passages I used.",
+  sources: [],
+  grounded: true,
+};
+
+function toMessage(item) {
+  return {
+    role: item.role,
+    text: item.content,
+    sources: Array.isArray(item.sources) ? item.sources : [],
+    grounded: item.role !== "assistant" || (Array.isArray(item.sources) && item.sources.length > 0),
+  };
+}
 
 function ChatInterfacePage() {
   const navigate = useNavigate();
@@ -12,13 +28,7 @@ function ChatInterfacePage() {
   const [question, setQuestion] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [isLoadingDocuments, setIsLoadingDocuments] = useState(true);
-  const [messages, setMessages] = useState([
-    {
-      role: "assistant",
-      text: "Upload a PDF from the Files page, then ask a question here. I will answer using your uploaded document chunks.",
-      chunks: [],
-    },
-  ]);
+  const [messages, setMessages] = useState([WELCOME_MESSAGE]);
   const [error, setError] = useState("");
   const isLoggedIn = isAuthenticated();
 
@@ -44,7 +54,7 @@ function ChatInterfacePage() {
           if (currentValue !== "all" && nextDocuments.some((item) => item.id === currentValue)) {
             return currentValue;
           }
-          return nextDocuments[0]?.id ?? "all";
+          return "all";
         });
       } catch (loadError) {
         if (!isMounted) return;
@@ -56,7 +66,19 @@ function ChatInterfacePage() {
       }
     }
 
+    async function loadHistory() {
+      try {
+        const payload = await getChatHistory();
+        if (!isMounted) return;
+        const history = Array.isArray(payload?.messages) ? payload.messages.map(toMessage) : [];
+        setMessages([WELCOME_MESSAGE, ...history]);
+      } catch {
+        // history is a convenience: the chat still works if it cannot be loaded
+      }
+    }
+
     loadDocuments();
+    loadHistory();
 
     return () => {
       isMounted = false;
@@ -83,13 +105,24 @@ function ChatInterfacePage() {
         {
           role: "assistant",
           text: result.answer || "No response from model.",
-          chunks: Array.isArray(result.chunks) ? result.chunks : [],
+          sources: Array.isArray(result.sources) ? result.sources : [],
+          grounded: Boolean(result.grounded),
         },
       ]);
     } catch (chatError) {
       setError(chatError.message || "Failed to fetch chat response.");
     } finally {
       setIsSending(false);
+    }
+  };
+
+  const handleClearHistory = async () => {
+    if (!window.confirm("Delete your whole chat history?")) return;
+    try {
+      await clearChatHistory();
+      setMessages([WELCOME_MESSAGE]);
+    } catch (clearError) {
+      setError(clearError.message || "Failed to clear chat history.");
     }
   };
 
@@ -114,7 +147,7 @@ function ChatInterfacePage() {
                 onChange={(event) => setSelectedUploadId(event.target.value)}
                 value={selectedUploadId}
               >
-                <option value="all">All uploaded PDFs</option>
+                <option value="all">All documents</option>
                 {documents.map((file) => (
                   <option key={file.id} value={file.id}>
                     {file.name}
@@ -129,6 +162,14 @@ function ChatInterfacePage() {
         </div>
         <div className="flex items-center gap-3">
           <button
+            className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors disabled:opacity-40"
+            disabled={!isLoggedIn || messages.length <= 1}
+            onClick={handleClearHistory}
+            title="Clear chat history"
+          >
+            <span className="material-symbols-outlined">delete_sweep</span>
+          </button>
+          <button
             className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors"
             onClick={() => navigate("/upload-documents")}
             title="Manage uploads"
@@ -140,11 +181,11 @@ function ChatInterfacePage() {
 
       <main className="flex-1 px-4 py-6 max-w-3xl mx-auto w-full flex flex-col gap-8 pb-32">
         {!isLoggedIn && (
-          <AuthRequiredCard message="Sign in from Settings before chatting. The document selector now reads directly from the backend SQLite metadata instead of browser cache." />
+          <AuthRequiredCard message="Sign in to chat with your documents. Your uploads and chat history are private to your account." />
         )}
 
         {isLoggedIn && isLoadingDocuments && (
-          <div className="text-sm text-slate-500 text-center">Loading document context from the backend...</div>
+          <div className="text-sm text-slate-500 text-center">Loading your documents...</div>
         )}
 
         {messages.map((message, index) => {
@@ -162,15 +203,21 @@ function ChatInterfacePage() {
             <div className="flex flex-col gap-3" key={`assistant-${index}`}>
               <div className="flex flex-col gap-4">
                 <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm leading-relaxed max-w-[85%]">
-                  <p>{message.text}</p>
+                  <p className="whitespace-pre-wrap">{message.text}</p>
+                  {message.grounded === false && (
+                    <p className="mt-3 text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1">
+                      <span className="material-symbols-outlined text-sm">info</span>
+                      Nothing in your documents answers this, so no answer was made up.
+                    </p>
+                  )}
                 </div>
-                {Array.isArray(message.chunks) && message.chunks.length > 0 && (
+                {Array.isArray(message.sources) && message.sources.length > 0 && (
                   <details className="group bg-slate-100 dark:bg-slate-800/50 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 max-w-[85%]">
                     <summary className="flex items-center justify-between px-4 py-2 cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors list-none">
                       <div className="flex items-center gap-2">
                         <span className="material-symbols-outlined text-slate-500 text-sm">menu_book</span>
                         <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                          View {message.chunks.length} Sources
+                          View {message.sources.length} Sources
                         </span>
                       </div>
                       <span className="material-symbols-outlined text-slate-400 group-open:rotate-180 transition-transform text-sm">
@@ -178,10 +225,16 @@ function ChatInterfacePage() {
                       </span>
                     </summary>
                     <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-700 space-y-3">
-                      {message.chunks.map((chunk, chunkIndex) => (
-                        <div className="text-xs" key={`chunk-${chunkIndex}`}>
-                          <span className="font-bold text-slate-900 dark:text-white">Source {chunkIndex + 1}:</span>
-                          <p className="text-slate-600 dark:text-slate-400 italic">{chunk}</p>
+                      {message.sources.map((source, sourceIndex) => (
+                        <div className="text-xs" key={`${source.document_id}-${source.chunk_index}`}>
+                          <div className="flex flex-wrap items-center gap-x-2 font-bold text-slate-900 dark:text-white">
+                            <span>[{sourceIndex + 1}] {source.filename}</span>
+                            <span className="font-normal text-slate-500">page {source.page}</span>
+                            <span className="font-normal text-slate-500">
+                              {Math.round((Number(source.score) || 0) * 100)}% match
+                            </span>
+                          </div>
+                          <p className="text-slate-600 dark:text-slate-400 italic mt-1">{source.text}</p>
                         </div>
                       ))}
                     </div>
@@ -200,7 +253,7 @@ function ChatInterfacePage() {
                 <div className="size-1.5 bg-primary/60 rounded-full animate-pulse delay-75" />
                 <div className="size-1.5 bg-primary/80 rounded-full animate-pulse delay-150" />
               </div>
-              <span className="text-sm italic text-slate-500">myGPT is thinking...</span>
+              <span className="text-sm italic text-slate-500">myGPT is searching your documents...</span>
             </div>
           </div>
         )}
@@ -220,7 +273,7 @@ function ChatInterfacePage() {
               disabled={!isLoggedIn}
               onChange={(event) => setQuestion(event.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder={isLoggedIn ? "Ask anything about your uploaded PDFs..." : "Sign in from Settings to start chatting..."}
+              placeholder={isLoggedIn ? "Ask anything about your documents..." : "Sign in to start chatting..."}
               type="text"
               value={question}
             />

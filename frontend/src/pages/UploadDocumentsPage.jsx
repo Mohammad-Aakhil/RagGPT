@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AuthRequiredCard from "../components/AuthRequiredCard.jsx";
-import { getDocuments, uploadPdf } from "../lib/api";
+import { deleteDocument, getDocuments, uploadDocument } from "../lib/api";
 import { formatFileSize, formatRelativeTimeFromIso, normalizeDocuments } from "../lib/documents";
 import { isAuthenticated } from "../lib/auth";
+
+const SUPPORTED_EXTENSIONS = [".pdf", ".txt"];
 
 function UploadDocumentsPage() {
   const navigate = useNavigate();
@@ -11,7 +13,8 @@ function UploadDocumentsPage() {
   const [rows, setRows] = useState([]);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadPercent, setUploadPercent] = useState(0);
-  const [activeFile, setActiveFile] = useState("quarterly_report_2024.pdf");
+  const [activeFile, setActiveFile] = useState("");
+  const [deletingId, setDeletingId] = useState(null);
   const [error, setError] = useState("");
   const [isLoadingRows, setIsLoadingRows] = useState(true);
   const isLoggedIn = isAuthenticated();
@@ -57,8 +60,9 @@ function UploadDocumentsPage() {
     event.target.value = "";
     if (!file) return;
 
-    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-      setError("Only PDF files are supported by backend /upload.");
+    const lowerName = file.name.toLowerCase();
+    if (!SUPPORTED_EXTENSIONS.some((extension) => lowerName.endsWith(extension))) {
+      setError("Only PDF and plain-text (.txt) files are supported.");
       return;
     }
 
@@ -69,7 +73,7 @@ function UploadDocumentsPage() {
 
     try {
       setUploadPercent(65);
-      await uploadPdf(file);
+      await uploadDocument(file);
       setUploadPercent(100);
       const payload = await getDocuments();
       setRows(normalizeDocuments(payload));
@@ -80,6 +84,20 @@ function UploadDocumentsPage() {
         setIsUploading(false);
         setUploadPercent(0);
       }, 400);
+    }
+  };
+
+  const handleDelete = async (row) => {
+    if (!window.confirm(`Delete "${row.name}"? Its passages will no longer be used to answer questions.`)) return;
+    setError("");
+    setDeletingId(row.id);
+    try {
+      await deleteDocument(row.id);
+      setRows((previous) => previous.filter((item) => item.id !== row.id));
+    } catch (deleteError) {
+      setError(deleteError.message || "Delete failed.");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -108,23 +126,23 @@ function UploadDocumentsPage() {
         <div>
           <h2 className="text-2xl font-bold mb-2">Upload Documents</h2>
           <p className="text-slate-600 dark:text-slate-400">
-            Add PDF files to your knowledge base. The document list below now comes from the backend SQLite database.
+            Add PDF or plain-text files to your knowledge base. Each file is split into passages and indexed for semantic search.
           </p>
         </div>
 
         {!isLoggedIn && (
-          <AuthRequiredCard message="Sign in from Settings before uploading. Once authenticated, this page will read your stored documents directly from the backend database instead of browser cache." />
+          <AuthRequiredCard message="Sign in to upload documents. Your files are private to your account." />
         )}
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm">
           <div className="flex items-start gap-3">
             <span className="material-symbols-outlined text-primary mt-0.5">info</span>
             <div>
-              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-2">Upload Guidelines (Fast RAG)</h3>
+              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-2">Upload Guidelines</h3>
               <ul className="text-sm text-slate-600 dark:text-slate-400 space-y-1">
                 <li>Maximum uploads per workspace: 10 files.</li>
-                <li>Recommended for speed: keep each PDF under 40 pages.</li>
-                <li>Best results: split very large PDFs into topic-wise smaller files.</li>
+                <li>Text-based PDFs only: scanned images without a text layer cannot be read.</li>
+                <li>Best results: split very large files into topic-wise smaller ones.</li>
               </ul>
             </div>
           </div>
@@ -137,7 +155,7 @@ function UploadDocumentsPage() {
             </div>
             <div className="text-center space-y-1">
               <p className="text-lg font-semibold">Click to upload or drag and drop</p>
-              <p className="text-sm text-slate-500">PDF only (Max 25MB)</p>
+              <p className="text-sm text-slate-500">PDF or TXT (max 20 MB)</p>
             </div>
             <button
               className="mt-6 bg-primary hover:bg-primary/90 text-white font-semibold px-6 py-2 rounded-lg transition-colors"
@@ -148,7 +166,7 @@ function UploadDocumentsPage() {
             </button>
             <input
               ref={fileInputRef}
-              accept=".pdf"
+              accept=".pdf,.txt,application/pdf,text/plain"
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
               disabled={!isLoggedIn}
               onChange={handleFileChange}
@@ -162,7 +180,7 @@ function UploadDocumentsPage() {
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary text-sm">upload_file</span>
-                <span className="text-sm font-medium">{activeFile}</span>
+                <span className="text-sm font-medium">{activeFile || "Upload"}</span>
               </div>
               <span className="text-xs font-bold text-primary">{uploadPercent}%</span>
             </div>
@@ -191,7 +209,7 @@ function UploadDocumentsPage() {
                 {isLoggedIn && isLoadingRows && (
                   <tr>
                     <td className="px-6 py-8 text-center text-sm text-slate-500" colSpan={3}>
-                      Loading documents from the backend...
+                      Loading your documents...
                     </td>
                   </tr>
                 )}
@@ -222,7 +240,15 @@ function UploadDocumentsPage() {
                       )}
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <span className="text-xs text-slate-400">DB-backed list</span>
+                      <button
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700 disabled:opacity-50"
+                        disabled={deletingId === row.id}
+                        onClick={() => handleDelete(row)}
+                        title={`Delete ${row.name}`}
+                      >
+                        <span className="material-symbols-outlined text-base">delete</span>
+                        {deletingId === row.id ? "Deleting..." : "Delete"}
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -235,7 +261,7 @@ function UploadDocumentsPage() {
                 </div>
                 <h4 className="text-lg font-bold mb-1">No documents yet</h4>
                 <p className="text-slate-500 max-w-xs mx-auto text-sm">
-                  Upload files to provide context for your custom GPT models.
+                  Upload a PDF or text file to start asking questions about it.
                 </p>
               </div>
             )}
@@ -246,7 +272,7 @@ function UploadDocumentsPage() {
       <div className="sticky bottom-0 bg-white dark:bg-background-dark border-t border-slate-200 dark:border-slate-800 p-4">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-4">
           <div className="hidden sm:block">
-            <p className="text-sm text-slate-500 italic">{rows.length} files ready for chat retrieval from SQLite metadata</p>
+            <p className="text-sm text-slate-500 italic">{rows.length} file{rows.length === 1 ? "" : "s"} ready for questions</p>
           </div>
           <button
             className="flex-1 sm:flex-none bg-primary hover:bg-primary/90 text-white font-bold h-12 px-8 rounded-lg transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2"

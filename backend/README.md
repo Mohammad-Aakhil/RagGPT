@@ -1,120 +1,57 @@
-# Backend (FastAPI + Async SQLite + Chroma)
+# Backend (FastAPI)
 
-This backend powers document upload and RAG chat.
+See the [project README](../README.md) for setup, architecture and evaluation. This page is a map of
+the backend code.
 
-## Tech Stack
+## Modules
 
-- FastAPI
-- SQLAlchemy async engine + `aiosqlite`
-- ChromaDB (persistent vector store)
-- pdfplumber (PDF extraction)
-- OpenRouter chat completion
+| Path | Responsibility |
+|---|---|
+| `main.py` | API routes, upload/delete orchestration, error handlers, CORS, startup (DB migrations + vector index check) |
+| `config.py` | Every setting, read from environment variables / `backend/.env` (template: `.env.example`) |
+| `models.py` | Pydantic request/response schemas |
+| `db/` | Async SQLAlchemy engine, entities (`users`, `documents`, `document_chunks`, `chat_messages`) and the SQL migration runner (`db/migrations/*.sql`) |
+| `services/auth_service.py` | bcrypt password hashing, JWT issue/verify, `get_current_user` dependency |
+| `services/file_service.py` | PDF (pdfplumber) and `.txt` parsing into `(page, text)` pairs; storing/removing originals |
+| `utils/chunking.py` | Sentence-aware chunking with overlap and page tracking (sentences may span pages) |
+| `services/embeddings/` | `EmbeddingProvider` interface and the `fastembed` implementation (local ONNX, `BAAI/bge-small-en-v1.5`) |
+| `services/rag_service.py` | Chroma wrapper: indexing, cosine search with threshold, hybrid mode, model-mismatch guard, rebuild |
+| `services/retrieval.py` | Tokenizer, BM25 and reciprocal rank fusion (pure functions) |
+| `services/chat_service.py` | Grounded prompt, OpenRouter call with model fallback, readable provider errors |
+| `services/document_service.py` | Document metadata in SQLite |
+| `services/history_service.py` | Per-user chat history |
 
-## Core Modules
+## API
 
-- `main.py`
-  - API routes and orchestration.
-  - Initializes DB + vector store at startup.
-- `db/session.py`
-  - Async engine/session (`sqlite+aiosqlite`).
-- `db/entities.py`
-  - `documents` and `document_chunks` tables.
-- `services/rag_service.py`
-  - Persistent Chroma collection.
-  - Vector insert/query/delete.
-- `services/document_service.py`
-  - Document metadata CRUD operations.
-- `services/pdf_service.py`
-  - Extract text + page count, persist uploaded PDF.
-- `services/chat_service.py`
-  - OpenRouter chat calls with model fallback list.
-- `services/embedding_service.py`
-  - Local hash-based embedding generator.
+All routes except `/register` and `/login` need `Authorization: Bearer <token>`, and every query is
+scoped to the token's user.
 
-## Data Model
+| Method | Path | Notes |
+|---|---|---|
+| `POST` | `/register` | `{email, password}` (password >= 6 chars) |
+| `POST` | `/login` | returns `{access_token, token_type}` |
+| `GET` | `/health` | `{"status": "ok"}` |
+| `GET` | `/documents` | the user's documents |
+| `POST` | `/upload` | multipart `file`; `.pdf` or `.txt`, max `MAX_UPLOAD_MB` |
+| `DELETE` | `/documents/{id}` | removes the SQLite rows, the vectors and the stored file; 404 for other users' ids |
+| `POST` | `/chat` | `{question, selected_document_id?}` -> `{answer, sources[], grounded}`; 503 with a readable message when every LLM fails |
+| `GET` | `/chat/history` | the user's saved messages (with sources) |
+| `DELETE` | `/chat/history` | clear the user's history |
 
-### `documents`
-- `id` (uuid string)
-- `user_id`
-- `filename`
-- `stored_path`
-- `file_size_bytes`
-- `page_count`
-- `chunk_count`
-- `created_at`
+Each source is `{document_id, filename, page, chunk_index, text, score}` where `score` is the cosine
+similarity to the question.
 
-### `document_chunks`
-- `id` (`{document_id}:{chunk_index}`)
-- `document_id` FK
-- `user_id`
-- `chunk_index`
-- `char_count`
-- `created_at`
+## Maintenance
 
-## API Endpoints
-
-## `GET /health`
-Basic service health.
-
-## `GET /documents`
-Returns recent stored document metadata.
-
-## `POST /upload`
-Multipart upload (`file`).
-
-Behavior:
-1. Validate PDF.
-2. Enforce max document limit.
-3. Extract text and page count.
-4. Chunk text.
-5. Compute embeddings.
-6. Save PDF to disk.
-7. Save vectors in Chroma.
-8. Save metadata in SQLite.
-
-Response includes:
-- `message`
-- `processed_files`
-- `total_chunks`
-- `document_id`
-
-## `POST /chat`
-Body:
-
-```json
-{
-  "question": "your question",
-  "selected_document_id": "optional-document-id"
-}
+```bash
+python -m scripts.reindex --dry-run   # show what would be re-embedded
+python -m scripts.reindex             # rebuild the vector index with the configured model
 ```
 
-Behavior:
-- Retrieve relevant chunks from Chroma (global or filtered by document id).
-- Generate response from OpenRouter using retrieved context.
+Run it with the API stopped, after changing `EMBEDDING_MODEL`. Until then the API refuses to start, so vectors from two
+different models are never mixed.
 
-## Configuration
+## Storage
 
-Configured in `config.py` (loads `backend/.env`):
-
-- `OPENROUTER_API_KEY`
-- `OPENROUTER_CHAT_MODELS` (comma-separated fallback order)
-- `OPENROUTER_TIMEOUT_SECONDS`
-- `OPENROUTER_SITE_URL`
-- `OPENROUTER_APP_NAME`
-- `DEFAULT_USER_ID`
-- `SQLITE_DATABASE_URL` (optional override)
-- `VECTOR_COLLECTION_NAME` (optional override)
-- `MAX_DOCUMENTS`, `CHUNK_SIZE`, `CHUNK_OVERLAP`, `TOP_K`
-
-## Run
-
-```powershell
-.\mygpt-venv\Scripts\pip.exe install -r backend\requirements.txt
-.\mygpt-venv\Scripts\python.exe -m uvicorn backend.main:app --reload --port 8000
-```
-
-## Persistence Paths
-
-- SQLite: `backend/data/mygpt.db` (default)
-- Chroma: `backend/data/vector_db`
-- Uploaded PDFs: `backend/data/uploads`
+Under `DATA_DIR` (default `backend/data/`, git-ignored): `mygpt.db` (SQLite), `vector_db/` (Chroma)
+and `uploads/` (original files).

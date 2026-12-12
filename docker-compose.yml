@@ -1,0 +1,28 @@
+# docker compose up --build   ->  app on http://localhost:8080, API on http://localhost:8000
+# Requires backend/.env (copy backend/.env.example) with JWT_SECRET_KEY and OPENROUTER_API_KEY.
+services:
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: backend/.env
+    environment:
+      DATA_DIR: /data
+      CORS_ORIGINS: http://localhost:8080
+    volumes:
+      - raggpt-data:/data
+    ports:
+      - "8000:8000"
+
+  web:
+    build:
+      context: frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:8000
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
+volumes:
+  raggpt-data:

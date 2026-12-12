@@ -1,13 +1,23 @@
-fastapi
-uvicorn
-python-multipart
-pdfplumber
-requests
-numpy
-python-dotenv
-sqlalchemy
-aiosqlite
-chromadb
-bcrypt
-python-jose
-email-validator
+# Web API
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+email-validator>=2.1
+
+# Auth
+bcrypt>=4.1
+python-jose>=3.3
+
+# Storage
+sqlalchemy[asyncio]>=2.0,<3
+aiosqlite>=0.20
+chromadb>=1.0,<2
+
+# Documents + retrieval
+pdfplumber>=0.11
+fastembed>=0.5,<1
+numpy>=1.26
+
+# LLM + config
+requests>=2.31
+python-dotenv>=1.0
