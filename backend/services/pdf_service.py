@@ -1,7 +1,9 @@
 import io
 from pathlib import Path
+
 import pdfplumber
-from config import UPLOADS_DIR
+
+from backend.config import UPLOADS_DIR
 
 
 def extract_text_and_page_count(pdf_bytes: bytes) -> tuple[str, int]:

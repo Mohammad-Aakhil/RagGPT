@@ -1,7 +1,8 @@
 from typing import Any
 from sqlalchemy import desc, func, select
-from db.entities import Document, DocumentChunk
-from db.session import AsyncSessionLocal
+
+from backend.db.entities import Document, DocumentChunk
+from backend.db.session import AsyncSessionLocal
 
 
 async def count_documents_for_user(user_id: str) -> int:

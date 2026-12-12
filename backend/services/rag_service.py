@@ -1,6 +1,7 @@
 from chromadb import PersistentClient
-from config import VECTOR_COLLECTION_NAME, VECTOR_DB_DIR
-from .embedding_service import get_embedding
+
+from backend.config import VECTOR_COLLECTION_NAME, VECTOR_DB_DIR
+from backend.services.embedding_service import get_embedding
 
 _client = PersistentClient(path=str(VECTOR_DB_DIR))
 _collection = None

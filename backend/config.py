@@ -36,6 +36,9 @@ OPENROUTER_APP_NAME = os.getenv("OPENROUTER_APP_NAME", "myGPT")
 DEFAULT_USER_ID = os.getenv("DEFAULT_USER_ID", "local-user")
 SQLITE_DATABASE_URL = os.getenv("SQLITE_DATABASE_URL", f"sqlite+aiosqlite:///{(DATA_DIR / 'mygpt.db').as_posix()}")
 VECTOR_COLLECTION_NAME = os.getenv("VECTOR_COLLECTION_NAME", "mygpt_chunks")
+JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "dev-secret-change-me")
+JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
+JWT_ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("JWT_ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
 
 # Optional settings
 MAX_DOCUMENTS = 10

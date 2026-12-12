@@ -8,3 +8,6 @@ python-dotenv
 sqlalchemy
 aiosqlite
 chromadb
+bcrypt
+python-jose
+email-validator

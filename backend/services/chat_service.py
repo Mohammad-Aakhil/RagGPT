@@ -1,6 +1,6 @@
 import requests
-import sys, os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from config import (
+
+from backend.config import (
     OPENROUTER_API_KEY,
     OPENROUTER_CHAT_MODELS,
     OPENROUTER_TIMEOUT_SECONDS,
