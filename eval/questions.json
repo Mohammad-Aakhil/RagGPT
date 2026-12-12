@@ -1,0 +1,42 @@
+{
+  "_comment": "kind: direct = reuses the source wording; paraphrase = asks the same thing in other words. gold = a phrase that must appear in a retrieved chunk for it to count as a hit. Out-of-scope questions have no gold: the right behaviour is to retrieve nothing above the similarity threshold.",
+  "answerable": [
+    {"id": "hr-1", "doc": "northwind_handbook.pdf", "kind": "paraphrase", "question": "Can I save some of my unused vacation for next year?", "gold": "Up to five unused days can be carried over"},
+    {"id": "hr-2", "doc": "northwind_handbook.pdf", "kind": "paraphrase", "question": "How often am I allowed to do my job from my house instead of the office?", "gold": "work from home up to three days per week"},
+    {"id": "hr-3", "doc": "northwind_handbook.pdf", "kind": "direct", "question": "When is a doctor's certificate required for sick leave?", "gold": "certificate is required from the fourth consecutive day"},
+    {"id": "hr-4", "doc": "northwind_handbook.pdf", "kind": "paraphrase", "question": "How long can a father or an adoptive mum stay off work after a baby arrives?", "gold": "Non-birth parents, including adoptive parents, receive 12 weeks"},
+    {"id": "hr-5", "doc": "northwind_handbook.pdf", "kind": "paraphrase", "question": "What is the daily cap on food costs when I'm on a business trip?", "gold": "reimbursed up to 45 euros per day"},
+    {"id": "hr-6", "doc": "northwind_handbook.pdf", "kind": "paraphrase", "question": "My work computer got stolen at the airport. What should I do?", "gold": "reported to the IT service desk within 24 hours"},
+    {"id": "hr-7", "doc": "northwind_handbook.pdf", "kind": "direct", "question": "How long is the notice period after probation?", "gold": "three months thereafter"},
+    {"id": "hr-8", "doc": "northwind_handbook.pdf", "kind": "paraphrase", "question": "Will the company pay for me to attend training or buy books?", "gold": "annual learning budget of 1,200 euros"},
+    {"id": "hr-9", "doc": "northwind_handbook.pdf", "kind": "paraphrase", "question": "Is there any money to help me furnish a workspace at home?", "gold": "home office allowance of 400 euros"},
+
+    {"id": "bio-1", "doc": "plant_biology_primer.pdf", "kind": "paraphrase", "question": "Where does the O2 given off by greenery actually come from?", "gold": "This splitting of water is the source of the oxygen"},
+    {"id": "bio-2", "doc": "plant_biology_primer.pdf", "kind": "direct", "question": "What does the enzyme RuBisCO do in the Calvin cycle?", "gold": "RuBisCO fixes carbon dioxide onto a five-carbon sugar"},
+    {"id": "bio-3", "doc": "plant_biology_primer.pdf", "kind": "paraphrase", "question": "Why does foliage appear the colour it does to our eyes?", "gold": "which is why leaves look green"},
+    {"id": "bio-4", "doc": "plant_biology_primer.pdf", "kind": "paraphrase", "question": "Why do trees turn yellow and orange before winter?", "gold": "carotenoids that were present all along become visible"},
+    {"id": "bio-5", "doc": "plant_biology_primer.pdf", "kind": "paraphrase", "question": "How does a plant avoid losing too much moisture when there has been no rain for weeks?", "gold": "abscisic acid triggers stomata to close"},
+    {"id": "bio-6", "doc": "plant_biology_primer.pdf", "kind": "paraphrase", "question": "How do desert succulents take in CO2 without drying out in the heat?", "gold": "open their stomata only at night"},
+    {"id": "bio-7", "doc": "plant_biology_primer.pdf", "kind": "paraphrase", "question": "What pulls liquid up from the bottom to the top of a tall tree?", "gold": "The main driving force is transpiration"},
+    {"id": "bio-8", "doc": "plant_biology_primer.pdf", "kind": "direct", "question": "Which bacteria live in the root nodules of legumes?", "gold": "host rhizobia bacteria in root nodules"},
+    {"id": "bio-9", "doc": "plant_biology_primer.pdf", "kind": "paraphrase", "question": "Why do growers alternate peas with wheat in their fields?", "gold": "rotate legumes with cereal crops"},
+
+    {"id": "fin-1", "doc": "personal_finance_basics.pdf", "kind": "paraphrase", "question": "How much cash should I keep aside for a rainy day?", "gold": "three to six months of essential living expenses"},
+    {"id": "fin-2", "doc": "personal_finance_basics.pdf", "kind": "paraphrase", "question": "How should I divide my paycheck between bills, fun and putting money away?", "gold": "50/30/20 rule"},
+    {"id": "fin-3", "doc": "personal_finance_basics.pdf", "kind": "paraphrase", "question": "Why is it smarter to begin putting money aside in my twenties rather than my forties?", "gold": "starting early matters more than investing large amounts later"},
+    {"id": "fin-4", "doc": "personal_finance_basics.pdf", "kind": "direct", "question": "What is the typical expense ratio of an index fund?", "gold": "often below 0.2 percent"},
+    {"id": "fin-5", "doc": "personal_finance_basics.pdf", "kind": "paraphrase", "question": "Should I try to guess the best moment to buy stocks, or put in the same sum on a schedule?", "gold": "dollar-cost averaging"},
+    {"id": "fin-6", "doc": "personal_finance_basics.pdf", "kind": "paraphrase", "question": "What matters most to banks when they decide whether to lend me money?", "gold": "Payment history is the largest factor"},
+    {"id": "fin-7", "doc": "personal_finance_basics.pdf", "kind": "paraphrase", "question": "Which loan should I clear first if I want the smallest total cost?", "gold": "directs extra payments to the debt with the highest interest rate first"},
+    {"id": "fin-8", "doc": "personal_finance_basics.pdf", "kind": "paraphrase", "question": "Is it a bad idea to keep my savings as banknotes at home for decades?", "gold": "loses roughly a quarter of its real value"},
+    {"id": "fin-9", "doc": "personal_finance_basics.pdf", "kind": "direct", "question": "Should I contribute to my employer's retirement plan match?", "gold": "contribute at least enough to receive the full match"}
+  ],
+  "out_of_scope": [
+    {"id": "oos-1", "question": "Who won the FIFA World Cup in 2018?"},
+    {"id": "oos-2", "question": "How do I configure a Kubernetes ingress controller?"},
+    {"id": "oos-3", "question": "What is the capital city of Australia?"},
+    {"id": "oos-4", "question": "Give me a recipe for chocolate chip cookies."},
+    {"id": "oos-5", "question": "What is the boiling point of mercury?"},
+    {"id": "oos-6", "question": "How do I reset the tyre pressure warning light in my car?"}
+  ]
+}
