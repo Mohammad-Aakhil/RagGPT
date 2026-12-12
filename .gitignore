@@ -42,3 +42,18 @@ pnpm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# local embedding test with hardcoded API key
+job_match_test.py
+JobMatchTest.java
+
+# Generated project report + personal front matter (regenerate with docs/generate_project_documentation.py)
+docs/output/
+docs/uml-prompts.zip
+docs/front_matter.json
+
+# Local scratch experiments (unrelated to RagGPT)
+scripts/test_nemotron_embed.py
+
+# Pytest cache dirs created by locked-down environments
+pytest-cache-files-*/
