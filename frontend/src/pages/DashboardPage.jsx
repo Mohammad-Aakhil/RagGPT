@@ -144,7 +144,7 @@ function DashboardPage() {
           </div>
 
           {!isLoggedIn && (
-            <AuthRequiredCard message="Your document list now comes from the backend SQLite database. Sign in from Settings to view and manage it cleanly." />
+            <AuthRequiredCard message="Sign in to see your documents and start asking questions about them." />
           )}
 
           {isLoggedIn && error && (
@@ -161,7 +161,7 @@ function DashboardPage() {
               </div>
               <div className="flex items-baseline gap-2">
                 <span className="text-4xl font-bold">{totalDocs}</span>
-                <span className="text-sm text-emerald-500 font-medium">stored in SQLite</span>
+                <span className="text-sm text-emerald-500 font-medium">indexed for search</span>
               </div>
             </div>
             <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm">
@@ -193,10 +193,10 @@ function DashboardPage() {
             </div>
             <div className="divide-y divide-slate-50 dark:divide-slate-800">
               {isLoggedIn && isLoading && (
-                <div className="px-6 py-10 text-center text-slate-500 text-sm">Loading documents from the backend...</div>
+                <div className="px-6 py-10 text-center text-slate-500 text-sm">Loading your documents...</div>
               )}
               {isLoggedIn && !isLoading && documents.length === 0 && (
-                <div className="px-6 py-10 text-center text-slate-500 text-sm">No uploaded PDFs found in the database yet.</div>
+                <div className="px-6 py-10 text-center text-slate-500 text-sm">No documents uploaded yet.</div>
               )}
               {documents.slice(0, 5).map((file) => (
                 <div className="flex items-center gap-4 px-6 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors" key={file.id}>

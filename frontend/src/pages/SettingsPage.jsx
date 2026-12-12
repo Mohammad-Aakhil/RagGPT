@@ -1,10 +1,25 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { clearChatHistory } from "../lib/api";
 import { getStoredUserEmail, isAuthenticated, logout } from "../lib/auth";
 
 function SettingsPage() {
   const navigate = useNavigate();
   const isLoggedIn = isAuthenticated();
   const currentEmail = getStoredUserEmail();
+
+  const [historyStatus, setHistoryStatus] = useState("idle");
+
+  const handleClearHistory = async () => {
+    if (!window.confirm("Delete your whole chat history?")) return;
+    setHistoryStatus("clearing");
+    try {
+      await clearChatHistory();
+      setHistoryStatus("cleared");
+    } catch {
+      setHistoryStatus("error");
+    }
+  };
 
   const handleLogout = () => {
     logout();
@@ -25,11 +40,6 @@ function SettingsPage() {
             <span className="material-symbols-outlined text-slate-600 dark:text-slate-400">arrow_back</span>
           </button>
           <h1 className="ml-2 text-xl font-bold leading-tight tracking-tight">Settings</h1>
-          <div className="ml-auto">
-            <span className="text-xs font-medium text-slate-400 px-2 py-1 bg-slate-100 dark:bg-slate-800 rounded">
-              SQLite-backed docs
-            </span>
-          </div>
         </header>
 
         <main className="flex-1 flex flex-col max-w-2xl mx-auto w-full p-4 space-y-8 pb-32">
@@ -43,7 +53,7 @@ function SettingsPage() {
               <div className="rounded-lg bg-slate-50 dark:bg-slate-800/70 px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
                 {isLoggedIn
                   ? `Signed in as ${currentEmail || "current user"}.`
-                  : "Use the dedicated login or signup pages to access the protected document routes."}
+                  : "Sign in or create an account to upload documents and chat with them."}
               </div>
 
               {!isLoggedIn && (
@@ -76,24 +86,43 @@ function SettingsPage() {
 
           <section className="space-y-4">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-xl">database</span>
-              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">Document Storage</h2>
+              <span className="material-symbols-outlined text-primary text-xl">history</span>
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">Chat History</h2>
             </div>
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-2 text-sm text-slate-600 dark:text-slate-300">
-              <p>The frontend no longer treats browser cache as the source of truth for your uploaded document list.</p>
-              <p>Dashboard, upload, and chat pages now fetch document metadata from the backend `/documents` endpoint, which is backed by SQLite.</p>
-              <p>Browser cache can still be used later for small UI enhancements, but the document inventory now comes from persistent backend storage.</p>
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3 text-sm text-slate-600 dark:text-slate-300">
+              <p>Your questions and answers are saved to your account so you can pick up where you left off.</p>
+              <button
+                className="rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold py-2 px-4 transition-colors disabled:opacity-50"
+                disabled={!isLoggedIn || historyStatus === "clearing"}
+                onClick={handleClearHistory}
+              >
+                {historyStatus === "clearing" ? "Clearing..." : "Clear chat history"}
+              </button>
+              {historyStatus === "cleared" && <p className="text-emerald-600 text-xs font-medium">Chat history cleared.</p>}
+              {historyStatus === "error" && <p className="text-red-500 text-xs font-medium">Could not clear history. Try again.</p>}
             </div>
           </section>
 
           <section className="space-y-4">
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-primary text-xl">psychology</span>
-              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">Model Preferences</h2>
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">How Answers Are Produced</h2>
             </div>
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-              <p className="text-sm text-slate-600 dark:text-slate-300">
-                OpenRouter model configuration is still managed on the backend through environment variables. This page currently focuses on authentication and data-source cleanup.
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-2 text-sm text-slate-600 dark:text-slate-300">
+              <p>
+                Uploaded files are split into passages and embedded with a local semantic model
+                (<code>bge-small-en-v1.5</code>), so questions match by meaning, not just shared words.
+              </p>
+              <p>
+                For each question the most similar passages are retrieved. Passages below a similarity threshold are
+                discarded; if none remain, myGPT says it could not find an answer instead of guessing.
+              </p>
+              <p>
+                The language model is instructed to answer only from the retrieved passages and to cite them. Every
+                answer lists its sources with file name, page and match score.
+              </p>
+              <p className="text-xs text-slate-400">
+                Models and retrieval settings are configured on the server (see <code>backend/.env.example</code>).
               </p>
             </div>
           </section>
