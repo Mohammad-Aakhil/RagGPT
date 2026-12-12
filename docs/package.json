@@ -1,0 +1,8 @@
+{
+  "name": "raggpt-docs-tools",
+  "private": true,
+  "description": "Tooling for regenerating the project report screenshots (node take_screenshots.js).",
+  "devDependencies": {
+    "playwright": "^1.59.1"
+  }
+}
