@@ -7,7 +7,7 @@ from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, Up
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from backend.config import CHUNK_OVERLAP, CHUNK_SIZE, MAX_DOCUMENTS, MAX_UPLOAD_BYTES
+from backend.config import CHUNK_OVERLAP, CHUNK_SIZE, CORS_ORIGINS, MAX_DOCUMENTS, MAX_UPLOAD_BYTES
 from backend.db.entities import User
 from backend.db.session import init_database
 from backend.models import (
@@ -88,10 +88,10 @@ async def unhandled_error_middleware(request: Request, call_next):
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 

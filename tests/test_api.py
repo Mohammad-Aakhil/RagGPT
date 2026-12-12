@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 import uuid
 from pathlib import Path
 
@@ -16,6 +19,7 @@ from backend.services import chat_service
 from backend.services.chat_service import NO_CONTEXT_ANSWER
 from backend.services.document_service import get_document_for_user
 
+REPO_ROOT = Path(__file__).resolve().parents[1]
 HANDBOOK_TEXT = (
     "Employees receive 25 days of paid annual leave each year.\n\n"
     "A lost laptop must be reported to the IT desk within 24 hours.\n\n"
@@ -84,6 +88,16 @@ def llm(monkeypatch):
 
     monkeypatch.setattr(chat_service, "_call_model", fake)
     return calls
+
+
+# ------------------------------------------------------------------ config / startup
+def test_app_refuses_to_start_without_jwt_secret():
+    env = {**os.environ, "JWT_SECRET_KEY": ""}
+    result = subprocess.run(
+        [sys.executable, "-c", "import backend.config"], cwd=REPO_ROOT, env=env, capture_output=True, text=True
+    )
+    assert result.returncode != 0
+    assert "JWT_SECRET_KEY is not set" in result.stderr
 
 
 # ------------------------------------------------------------------ auth
@@ -328,3 +342,4 @@ async def test_unexpected_errors_return_json_500_with_cors_headers(client, monke
     response = await client.get("/documents", headers={**auth(token), "Origin": "http://localhost:5173"})
     assert response.status_code == 500
     assert response.json() == {"detail": "Something went wrong on the server. Please try again."}
+    assert response.headers.get("access-control-allow-origin") == "http://localhost:5173"

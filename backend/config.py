@@ -32,9 +32,18 @@ SQLITE_DATABASE_URL = os.getenv("SQLITE_DATABASE_URL", f"sqlite+aiosqlite:///{(D
 VECTOR_COLLECTION_NAME = os.getenv("VECTOR_COLLECTION_NAME", "mygpt_chunks")
 
 # --- Auth ------------------------------------------------------------------
-JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "dev-secret-change-me")
+# No default on purpose: a guessable signing key would let anyone forge tokens.
+JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "").strip()
+if not JWT_SECRET_KEY:
+    raise RuntimeError(
+        "JWT_SECRET_KEY is not set. Add it to backend/.env "
+        "(generate one with: python -c \"import secrets; print(secrets.token_urlsafe(48))\")."
+    )
 JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 JWT_ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("JWT_ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
+
+# Comma separated list of browser origins allowed to call the API.
+CORS_ORIGINS = _env_list("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
 
 # --- Embeddings ------------------------------------------------------------
 # Provider names are registered in backend/services/embeddings/__init__.py.
