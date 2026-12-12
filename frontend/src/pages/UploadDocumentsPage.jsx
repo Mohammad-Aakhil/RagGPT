@@ -1,22 +1,52 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { uploadPdf } from "../lib/api";
-import {
-  addCachedUpload,
-  formatFileSize,
-  formatRelativeTime,
-  getCachedUploads,
-  removeCachedUpload,
-} from "../lib/uploadCache";
+import AuthRequiredCard from "../components/AuthRequiredCard.jsx";
+import { getDocuments, uploadPdf } from "../lib/api";
+import { formatFileSize, formatRelativeTimeFromIso, normalizeDocuments } from "../lib/documents";
+import { isAuthenticated } from "../lib/auth";
 
 function UploadDocumentsPage() {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
-  const [rows, setRows] = useState(() => getCachedUploads());
+  const [rows, setRows] = useState([]);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadPercent, setUploadPercent] = useState(0);
   const [activeFile, setActiveFile] = useState("quarterly_report_2024.pdf");
   const [error, setError] = useState("");
+  const [isLoadingRows, setIsLoadingRows] = useState(true);
+  const isLoggedIn = isAuthenticated();
+
+  useEffect(() => {
+    if (!isLoggedIn) {
+      setRows([]);
+      setIsLoadingRows(false);
+      return;
+    }
+
+    let isMounted = true;
+
+    async function loadRows() {
+      try {
+        setIsLoadingRows(true);
+        const payload = await getDocuments();
+        if (!isMounted) return;
+        setRows(normalizeDocuments(payload));
+      } catch (loadError) {
+        if (!isMounted) return;
+        setError(loadError.message || "Failed to load stored documents.");
+      } finally {
+        if (isMounted) {
+          setIsLoadingRows(false);
+        }
+      }
+    }
+
+    loadRows();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isLoggedIn]);
 
   const handleSelectClick = () => {
     fileInputRef.current?.click();
@@ -39,17 +69,10 @@ function UploadDocumentsPage() {
 
     try {
       setUploadPercent(65);
-      const result = await uploadPdf(file);
+      await uploadPdf(file);
       setUploadPercent(100);
-
-      const processedName = result?.processed_files?.[0] || file.name;
-      const nextRows = addCachedUpload({
-        id: result?.document_id,
-        name: processedName,
-        sizeBytes: file.size || 0,
-        status: "Processed",
-      });
-      setRows(nextRows);
+      const payload = await getDocuments();
+      setRows(normalizeDocuments(payload));
     } catch (uploadError) {
       setError(uploadError.message || "Upload failed.");
     } finally {
@@ -85,9 +108,13 @@ function UploadDocumentsPage() {
         <div>
           <h2 className="text-2xl font-bold mb-2">Upload Documents</h2>
           <p className="text-slate-600 dark:text-slate-400">
-            Add files to train your custom GPT. Supported formats: PDF, TXT, DOCX.
+            Add PDF files to your knowledge base. The document list below now comes from the backend SQLite database.
           </p>
         </div>
+
+        {!isLoggedIn && (
+          <AuthRequiredCard message="Sign in from Settings before uploading. Once authenticated, this page will read your stored documents directly from the backend database instead of browser cache." />
+        )}
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm">
           <div className="flex items-start gap-3">
@@ -110,10 +137,11 @@ function UploadDocumentsPage() {
             </div>
             <div className="text-center space-y-1">
               <p className="text-lg font-semibold">Click to upload or drag and drop</p>
-              <p className="text-sm text-slate-500">PDF, TXT, or DOCX (Max 25MB)</p>
+              <p className="text-sm text-slate-500">PDF only (Max 25MB)</p>
             </div>
             <button
               className="mt-6 bg-primary hover:bg-primary/90 text-white font-semibold px-6 py-2 rounded-lg transition-colors"
+              disabled={!isLoggedIn}
               onClick={handleSelectClick}
             >
               Select Files
@@ -122,6 +150,7 @@ function UploadDocumentsPage() {
               ref={fileInputRef}
               accept=".pdf"
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              disabled={!isLoggedIn}
               onChange={handleFileChange}
               type="file"
             />
@@ -147,7 +176,7 @@ function UploadDocumentsPage() {
         <div className="space-y-4">
           <div className="flex items-center justify-between px-2">
             <h3 className="font-bold text-slate-800 dark:text-slate-200">Recent Uploads</h3>
-            <span className="text-xs text-slate-500 font-medium">{rows.length} Files Total</span>
+            <span className="text-xs text-slate-500 font-medium">{rows.length} Files Stored</span>
           </div>
           <div className="overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm">
             <table className="w-full text-left border-collapse">
@@ -159,6 +188,13 @@ function UploadDocumentsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {isLoggedIn && isLoadingRows && (
+                  <tr>
+                    <td className="px-6 py-8 text-center text-sm text-slate-500" colSpan={3}>
+                      Loading documents from the backend...
+                    </td>
+                  </tr>
+                )}
                 {rows.map((row) => (
                   <tr className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors" key={row.id}>
                     <td className="px-6 py-4">
@@ -167,7 +203,7 @@ function UploadDocumentsPage() {
                         <div className="min-w-0">
                           <span className="text-sm font-medium block truncate">{row.name}</span>
                           <span className="text-xs text-slate-500">
-                            {formatFileSize(row.sizeBytes)} &bull; {formatRelativeTime(row.cachedAt)}
+                            {formatFileSize(row.sizeBytes)} &bull; {formatRelativeTimeFromIso(row.createdAt)}
                           </span>
                         </div>
                       </div>
@@ -186,18 +222,13 @@ function UploadDocumentsPage() {
                       )}
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <button
-                        className="p-2 text-slate-400 hover:text-red-500 transition-colors"
-                        onClick={() => setRows(removeCachedUpload(row.id))}
-                      >
-                        <span className="material-symbols-outlined text-[20px]">delete</span>
-                      </button>
+                      <span className="text-xs text-slate-400">DB-backed list</span>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {rows.length === 0 && (
+            {!isLoadingRows && rows.length === 0 && (
               <div className="flex flex-col items-center justify-center py-20 px-6 text-center">
                 <div className="w-20 h-20 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mb-4">
                   <span className="material-symbols-outlined text-4xl text-slate-400">folder_open</span>
@@ -215,7 +246,7 @@ function UploadDocumentsPage() {
       <div className="sticky bottom-0 bg-white dark:bg-background-dark border-t border-slate-200 dark:border-slate-800 p-4">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-4">
           <div className="hidden sm:block">
-            <p className="text-sm text-slate-500 italic">{rows.length} files ready for chat retrieval</p>
+            <p className="text-sm text-slate-500 italic">{rows.length} files ready for chat retrieval from SQLite metadata</p>
           </div>
           <button
             className="flex-1 sm:flex-none bg-primary hover:bg-primary/90 text-white font-bold h-12 px-8 rounded-lg transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2"

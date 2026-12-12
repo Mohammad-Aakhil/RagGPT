@@ -1,14 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { askQuestion } from "../lib/api";
-import { getCachedUploads } from "../lib/uploadCache";
+import AuthRequiredCard from "../components/AuthRequiredCard.jsx";
+import { askQuestion, getDocuments } from "../lib/api";
+import { normalizeDocuments } from "../lib/documents";
+import { isAuthenticated } from "../lib/auth";
 
 function ChatInterfacePage() {
   const navigate = useNavigate();
-  const cachedUploads = getCachedUploads();
-  const [selectedUploadId, setSelectedUploadId] = useState(cachedUploads[0]?.id ?? "all");
+  const [documents, setDocuments] = useState([]);
+  const [selectedUploadId, setSelectedUploadId] = useState("all");
   const [question, setQuestion] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [isLoadingDocuments, setIsLoadingDocuments] = useState(true);
   const [messages, setMessages] = useState([
     {
       role: "assistant",
@@ -17,6 +20,48 @@ function ChatInterfacePage() {
     },
   ]);
   const [error, setError] = useState("");
+  const isLoggedIn = isAuthenticated();
+
+  useEffect(() => {
+    if (!isLoggedIn) {
+      setDocuments([]);
+      setSelectedUploadId("all");
+      setIsLoadingDocuments(false);
+      return;
+    }
+
+    let isMounted = true;
+
+    async function loadDocuments() {
+      try {
+        setError("");
+        setIsLoadingDocuments(true);
+        const payload = await getDocuments();
+        if (!isMounted) return;
+        const nextDocuments = normalizeDocuments(payload);
+        setDocuments(nextDocuments);
+        setSelectedUploadId((currentValue) => {
+          if (currentValue !== "all" && nextDocuments.some((item) => item.id === currentValue)) {
+            return currentValue;
+          }
+          return nextDocuments[0]?.id ?? "all";
+        });
+      } catch (loadError) {
+        if (!isMounted) return;
+        setError(loadError.message || "Failed to load stored documents.");
+      } finally {
+        if (isMounted) {
+          setIsLoadingDocuments(false);
+        }
+      }
+    }
+
+    loadDocuments();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isLoggedIn]);
 
   const handleSend = async () => {
     const trimmed = question.trim();
@@ -65,12 +110,12 @@ function ChatInterfacePage() {
             <div className="relative rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80 px-2 py-1">
               <select
                 className="appearance-none bg-transparent text-sm font-bold max-w-[220px] truncate pr-6 border-0 outline-none ring-0 focus:outline-none focus:ring-0 focus:border-0"
-                disabled={cachedUploads.length === 0}
+                disabled={documents.length === 0 || isLoadingDocuments || !isLoggedIn}
                 onChange={(event) => setSelectedUploadId(event.target.value)}
                 value={selectedUploadId}
               >
                 <option value="all">All uploaded PDFs</option>
-                {cachedUploads.map((file) => (
+                {documents.map((file) => (
                   <option key={file.id} value={file.id}>
                     {file.name}
                   </option>
@@ -94,6 +139,14 @@ function ChatInterfacePage() {
       </header>
 
       <main className="flex-1 px-4 py-6 max-w-3xl mx-auto w-full flex flex-col gap-8 pb-32">
+        {!isLoggedIn && (
+          <AuthRequiredCard message="Sign in from Settings before chatting. The document selector now reads directly from the backend SQLite metadata instead of browser cache." />
+        )}
+
+        {isLoggedIn && isLoadingDocuments && (
+          <div className="text-sm text-slate-500 text-center">Loading document context from the backend...</div>
+        )}
+
         {messages.map((message, index) => {
           if (message.role === "user") {
             return (
@@ -164,15 +217,16 @@ function ChatInterfacePage() {
             </button>
             <input
               className="flex-1 bg-transparent border-none focus:ring-0 text-base py-2 px-1 text-slate-900 dark:text-slate-100 outline-none"
+              disabled={!isLoggedIn}
               onChange={(event) => setQuestion(event.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ask anything about your uploaded PDFs..."
+              placeholder={isLoggedIn ? "Ask anything about your uploaded PDFs..." : "Sign in from Settings to start chatting..."}
               type="text"
               value={question}
             />
             <button
               className="bg-primary hover:bg-primary/90 text-white rounded-full p-2.5 flex items-center justify-center transition-all active:scale-95 shadow-lg shadow-primary/20 disabled:opacity-50 disabled:cursor-not-allowed"
-              disabled={isSending || !question.trim()}
+              disabled={isSending || !question.trim() || !isLoggedIn}
               onClick={handleSend}
             >
               <span className="material-symbols-outlined text-base">arrow_upward</span>

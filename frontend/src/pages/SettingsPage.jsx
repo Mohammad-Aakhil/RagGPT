@@ -1,7 +1,15 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { getStoredUserEmail, isAuthenticated, logout } from "../lib/auth";
 
 function SettingsPage() {
   const navigate = useNavigate();
+  const isLoggedIn = isAuthenticated();
+  const currentEmail = getStoredUserEmail();
+
+  const handleLogout = () => {
+    logout();
+    navigate("/login");
+  };
 
   return (
     <div
@@ -19,7 +27,7 @@ function SettingsPage() {
           <h1 className="ml-2 text-xl font-bold leading-tight tracking-tight">Settings</h1>
           <div className="ml-auto">
             <span className="text-xs font-medium text-slate-400 px-2 py-1 bg-slate-100 dark:bg-slate-800 rounded">
-              v2.4.0
+              SQLite-backed docs
             </span>
           </div>
         </header>
@@ -27,28 +35,54 @@ function SettingsPage() {
         <main className="flex-1 flex flex-col max-w-2xl mx-auto w-full p-4 space-y-8 pb-32">
           <section className="space-y-4">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-xl">key</span>
-              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">API Configuration</h2>
+              <span className="material-symbols-outlined text-primary text-xl">lock</span>
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">Authentication</h2>
             </div>
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-              <label className="flex flex-col gap-2">
-                <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">OpenRouter API Key</span>
-                <div className="relative flex w-full items-center">
-                  <input
-                    className="form-input w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-slate-900 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all placeholder:text-slate-400"
-                    placeholder="Enter your API key"
-                    type="password"
-                    value="sk-or-v1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-                    readOnly
-                  />
-                  <button className="absolute right-3 flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-                    <span className="material-symbols-outlined">visibility_off</span>
-                  </button>
+
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+              <div className="rounded-lg bg-slate-50 dark:bg-slate-800/70 px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
+                {isLoggedIn
+                  ? `Signed in as ${currentEmail || "current user"}.`
+                  : "Use the dedicated login or signup pages to access the protected document routes."}
+              </div>
+
+              {!isLoggedIn && (
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <Link
+                    className="flex-1 rounded-lg bg-primary hover:bg-primary/90 text-white font-semibold py-3 px-4 transition-colors text-center"
+                    to="/login"
+                  >
+                    Open Login Page
+                  </Link>
+                  <Link
+                    className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold py-3 px-4 transition-colors text-center"
+                    to="/signup"
+                  >
+                    Open Signup Page
+                  </Link>
                 </div>
-                <p className="text-xs text-slate-500 mt-1">
-                  Used to connect to various AI models via OpenRouter. Keys are stored locally.
-                </p>
-              </label>
+              )}
+
+              {isLoggedIn && (
+                <button
+                  className="w-full rounded-lg border border-red-300 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 font-semibold py-3 px-4 transition-colors"
+                  onClick={handleLogout}
+                >
+                  Sign Out
+                </button>
+              )}
+            </div>
+          </section>
+
+          <section className="space-y-4">
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-primary text-xl">database</span>
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">Document Storage</h2>
+            </div>
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-2 text-sm text-slate-600 dark:text-slate-300">
+              <p>The frontend no longer treats browser cache as the source of truth for your uploaded document list.</p>
+              <p>Dashboard, upload, and chat pages now fetch document metadata from the backend `/documents` endpoint, which is backed by SQLite.</p>
+              <p>Browser cache can still be used later for small UI enhancements, but the document inventory now comes from persistent backend storage.</p>
             </div>
           </section>
 
@@ -58,60 +92,8 @@ function SettingsPage() {
               <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">Model Preferences</h2>
             </div>
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-              <div className="flex flex-col gap-2">
-                <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">Default AI Model</span>
-                <div className="relative">
-                  <select
-                    className="form-select w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 appearance-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
-                    defaultValue="claude-3.5-sonnet"
-                  >
-                    <option value="gpt-4o">GPT-4o (Omni)</option>
-                    <option value="claude-3.5-sonnet">Claude 3.5 Sonnet</option>
-                    <option value="llama-3-70b">Llama 3 70B</option>
-                    <option value="gemini-pro">Gemini Pro 1.5</option>
-                  </select>
-                  <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center">
-                    <span className="material-symbols-outlined text-slate-400">expand_more</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section className="space-y-4">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-xl">palette</span>
-              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">Appearance</h2>
-            </div>
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-              <div className="flex items-center justify-between">
-                <div className="flex flex-col">
-                  <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">Dark Mode</span>
-                  <span className="text-xs text-slate-500">Current: Light Mode</span>
-                </div>
-                <button className="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-slate-200 dark:bg-slate-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
-                  <span className="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 translate-x-0" />
-                </button>
-              </div>
-            </div>
-          </section>
-
-          <section className="space-y-4">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-red-500 text-xl">warning</span>
-              <h2 className="text-sm font-bold uppercase tracking-wider text-red-500">Danger Zone</h2>
-            </div>
-            <div className="bg-red-50/50 dark:bg-red-950/10 rounded-xl border border-red-100 dark:border-red-900/30 p-4 space-y-3">
-              <button className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-red-500/50 py-3 text-sm font-bold text-red-600 dark:text-red-500 hover:bg-red-500 hover:text-white transition-all">
-                <span className="material-symbols-outlined text-lg">delete_sweep</span>
-                Clear Chat History
-              </button>
-              <button className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-red-500/50 py-3 text-sm font-bold text-red-600 dark:text-red-500 hover:bg-red-500 hover:text-white transition-all">
-                <span className="material-symbols-outlined text-lg">folder_delete</span>
-                Delete All Documents
-              </button>
-              <p className="text-center text-[10px] text-red-400 dark:text-red-600/70 font-medium px-4">
-                This action is permanent and cannot be undone.
+              <p className="text-sm text-slate-600 dark:text-slate-300">
+                OpenRouter model configuration is still managed on the backend through environment variables. This page currently focuses on authentication and data-source cleanup.
               </p>
             </div>
           </section>

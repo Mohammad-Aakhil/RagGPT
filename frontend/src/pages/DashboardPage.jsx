@@ -1,16 +1,56 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { formatFileSize, formatRelativeTime, getCachedUploads } from "../lib/uploadCache";
+import AuthRequiredCard from "../components/AuthRequiredCard.jsx";
+import { formatFileSize, formatRelativeTimeFromIso, normalizeDocuments } from "../lib/documents";
+import { getDocuments } from "../lib/api";
+import { getStoredUserEmail, isAuthenticated } from "../lib/auth";
 
 function DashboardPage() {
   const navigate = useNavigate();
-  const recentUploads = getCachedUploads();
+  const [documents, setDocuments] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const isLoggedIn = isAuthenticated();
+  const storedEmail = getStoredUserEmail();
+
+  useEffect(() => {
+    if (!isLoggedIn) {
+      setDocuments([]);
+      setIsLoading(false);
+      return;
+    }
+
+    let isMounted = true;
+
+    async function loadDocuments() {
+      try {
+        setError("");
+        setIsLoading(true);
+        const payload = await getDocuments();
+        if (!isMounted) return;
+        setDocuments(normalizeDocuments(payload));
+      } catch (loadError) {
+        if (!isMounted) return;
+        setError(loadError.message || "Failed to load documents.");
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadDocuments();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isLoggedIn]);
 
   const totalStorageBytes = useMemo(
-    () => recentUploads.reduce((sum, file) => sum + (Number(file.sizeBytes) || 0), 0),
-    [recentUploads],
+    () => documents.reduce((sum, file) => sum + (Number(file.sizeBytes) || 0), 0),
+    [documents],
   );
-  const totalDocs = recentUploads.length;
+  const totalDocs = documents.length;
 
   return (
     <div
@@ -97,8 +137,19 @@ function DashboardPage() {
         <main className="flex-1 overflow-y-auto p-4 md:p-8 max-w-5xl mx-auto w-full space-y-6">
           <div>
             <h2 className="text-2xl font-bold">Welcome back, John</h2>
-            <p className="text-slate-500 dark:text-slate-400">Here&apos;s what&apos;s happening with your documents today.</p>
+            <p className="text-slate-500 dark:text-slate-400">
+              {storedEmail ? `Signed in as ${storedEmail}. ` : ""}
+              Here&apos;s what&apos;s happening with your documents today.
+            </p>
           </div>
+
+          {!isLoggedIn && (
+            <AuthRequiredCard message="Your document list now comes from the backend SQLite database. Sign in from Settings to view and manage it cleanly." />
+          )}
+
+          {isLoggedIn && error && (
+            <div className="bg-red-50 text-red-600 border border-red-200 rounded-xl px-4 py-3 text-sm">{error}</div>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm">
@@ -110,7 +161,7 @@ function DashboardPage() {
               </div>
               <div className="flex items-baseline gap-2">
                 <span className="text-4xl font-bold">{totalDocs}</span>
-                <span className="text-sm text-emerald-500 font-medium">cached for 30 mins</span>
+                <span className="text-sm text-emerald-500 font-medium">stored in SQLite</span>
               </div>
             </div>
             <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm">
@@ -122,7 +173,7 @@ function DashboardPage() {
               </div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-2xl font-bold">{formatFileSize(totalStorageBytes)}</span>
-                <span className="text-xs font-medium text-slate-500">from cached uploads</span>
+                <span className="text-xs font-medium text-slate-500">from database metadata</span>
               </div>
               <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
                 <div
@@ -141,10 +192,13 @@ function DashboardPage() {
               </button>
             </div>
             <div className="divide-y divide-slate-50 dark:divide-slate-800">
-              {recentUploads.length === 0 && (
-                <div className="px-6 py-10 text-center text-slate-500 text-sm">No uploaded PDFs in cache.</div>
+              {isLoggedIn && isLoading && (
+                <div className="px-6 py-10 text-center text-slate-500 text-sm">Loading documents from the backend...</div>
               )}
-              {recentUploads.slice(0, 5).map((file) => (
+              {isLoggedIn && !isLoading && documents.length === 0 && (
+                <div className="px-6 py-10 text-center text-slate-500 text-sm">No uploaded PDFs found in the database yet.</div>
+              )}
+              {documents.slice(0, 5).map((file) => (
                 <div className="flex items-center gap-4 px-6 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors" key={file.id}>
                   <div className="size-10 rounded-lg bg-red-100 text-red-600 flex items-center justify-center">
                     <span className="material-symbols-outlined">{file.icon || "picture_as_pdf"}</span>
@@ -152,7 +206,7 @@ function DashboardPage() {
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold truncate">{file.name}</p>
                     <p className="text-xs text-slate-500">
-                      {formatFileSize(file.sizeBytes)} &bull; {formatRelativeTime(file.cachedAt)}
+                      {formatFileSize(file.sizeBytes)} &bull; {formatRelativeTimeFromIso(file.createdAt)}
                     </p>
                   </div>
                 </div>
