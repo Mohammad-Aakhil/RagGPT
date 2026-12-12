@@ -1,0 +1,13 @@
+**/node_modules
+**/__pycache__
+**/.env
+.venv
+mygpt-venv
+backend/data
+frontend/dist
+docs
+eval
+tests
+.git
+.playwright-mcp
+pytest-cache-files-*
