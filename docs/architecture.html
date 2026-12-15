@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RagGPT at a glance</title>
+<style>
+  :root {
+    --ink: #1c2330; --muted: #5d6677; --line: #dde2ea; --bg: #f6f7fa; --card: #ffffff;
+    --blue: #3f66e0; --blue-bg: #eaf0ff;
+    --green: #26946a; --green-bg: #e6f6ee;
+    --orange: #e0832a; --orange-bg: #fff2e3;
+    --red: #cf4a4a; --red-bg: #fdecec;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 40px 24px 64px; }
+  h1 { font-size: 32px; margin: 0 0 6px; letter-spacing: -0.5px; }
+  .sub { color: var(--muted); margin: 0 0 36px; max-width: 680px; }
+  h2 { font-size: 22px; margin: 56px 0 4px; letter-spacing: -0.2px; }
+  h2 .tag { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em;
+            color: var(--blue); background: var(--blue-bg); padding: 3px 9px; border-radius: 99px;
+            margin-right: 10px; vertical-align: middle; }
+  .lead { color: var(--muted); margin: 0 0 20px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { font-family: inherit; }
+
+  /* step rows */
+  .steps { display: grid; gap: 0; }
+  .step { display: grid; grid-template-columns: 44px 1fr 1fr; gap: 18px; position: relative; padding-bottom: 22px; }
+  .step:last-child { padding-bottom: 0; }
+  .step::before { content: ""; position: absolute; left: 21px; top: 44px; bottom: 0; width: 2px; background: var(--line); }
+  .step:last-child::before { display: none; }
+  .num { width: 44px; height: 44px; border-radius: 50%; background: var(--blue); color: #fff;
+         display: grid; place-items: center; font-weight: 700; font-size: 18px; z-index: 1; }
+  .what h3 { margin: 2px 0 2px; font-size: 17px; }
+  .what p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .eg { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px;
+        font-size: 14px; align-self: start; }
+  .eg .label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 3px; }
+  .eg code { font: 13px/1.5 ui-monospace, Consolas, monospace; background: #f1f3f8; padding: 1px 5px; border-radius: 5px; word-break: break-word; }
+  .hl { background: #fff3a8; padding: 0 2px; border-radius: 3px; }
+
+  table.scores { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 13.5px; }
+  table.scores td { padding: 5px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+  table.scores td:last-child { white-space: nowrap; text-align: right; font-weight: 600; }
+  .ok { color: var(--green); } .no { color: var(--red); }
+
+  .branch { margin-top: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .b { border-radius: 14px; padding: 14px 18px; border: 1px solid; }
+  .b.good { background: var(--green-bg); border-color: #b7e3cf; }
+  .b.bad { background: var(--red-bg); border-color: #f1c4c4; }
+  .b h4 { margin: 0 0 4px; font-size: 15px; }
+  .b p { margin: 4px 0; font-size: 14px; }
+  .b .ans { background: #fff; border-radius: 10px; padding: 8px 12px; font-size: 14px; margin-top: 8px; border: 1px solid rgba(0,0,0,.06); }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .vs { border-radius: 14px; padding: 16px 18px; border: 1px solid; }
+  .vs.old { background: var(--red-bg); border-color: #f1c4c4; }
+  .vs.new { background: var(--green-bg); border-color: #b7e3cf; }
+  .vs h4 { margin: 0 0 6px; }
+  .vs p { margin: 4px 0; font-size: 14.5px; }
+  .big { font-size: 30px; font-weight: 700; letter-spacing: -1px; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
+
+
+  /* numbers explainer */
+  .map-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 22px; align-items: center; }
+  .pts { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .pts li { background: #f8f9fc; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14.5px; }
+  .pts b { display: block; font-size: 15px; margin-bottom: 2px; }
+  table.mini { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 18px; }
+  table.mini th, table.mini td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+  table.mini th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  table.mini td.n { font-family: ui-monospace, Consolas, monospace; }
+  .callout { margin-top: 16px; background: var(--blue-bg); border-radius: 12px; padding: 10px 14px; font-size: 14.5px; }
+  @media (max-width: 760px) { .map-grid { grid-template-columns: 1fr; } }
+
+  @media (max-width: 760px) {
+    .step { grid-template-columns: 44px 1fr; }
+    .step .eg { grid-column: 2; }
+    .branch, .two { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>RagGPT, at a glance</h1>
+  <p class="sub">Upload your documents, then ask questions in plain English. The app finds the relevant passages in <em>your</em> files and has an AI write the answer from them, with sources.</p>
+
+  <!-- ============ 1. ARCHITECTURE ============ -->
+  <h2><span class="tag">Part 1</span>The pieces</h2>
+  <p class="lead">Five parts. Only the language model lives outside your machine.</p>
+  <div class="panel">
+  <svg viewBox="0 0 980 470" role="img" aria-label="Architecture overview">
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#8a93a6"/>
+      </marker>
+    </defs>
+
+    <!-- browser -->
+    <rect x="20" y="190" width="190" height="100" rx="16" fill="#eaf0ff" stroke="#3f66e0" stroke-width="2"/>
+    <text x="115" y="226" text-anchor="middle" font-size="18" font-weight="700" fill="#1c2330">Browser</text>
+    <text x="115" y="250" text-anchor="middle" font-size="13" fill="#5d6677">React app</text>
+    <text x="115" y="268" text-anchor="middle" font-size="13" fill="#5d6677">upload · chat · history</text>
+
+    <line x1="212" y1="240" x2="298" y2="240" stroke="#8a93a6" stroke-width="2.5" marker-end="url(#arr)" marker-start="url(#arr)"/>
+    <text x="255" y="228" text-anchor="middle" font-size="12" fill="#5d6677">REST + JWT</text>
+
+    <!-- backend -->
+    <rect x="300" y="120" width="220" height="240" rx="16" fill="#ffffff" stroke="#3f66e0" stroke-width="2"/>
+    <text x="410" y="156" text-anchor="middle" font-size="18" font-weight="700" fill="#1c2330">FastAPI backend</text>
+    <text x="410" y="178" text-anchor="middle" font-size="13" fill="#5d6677">the coordinator</text>
+    <text x="324" y="214" font-size="14" fill="#1c2330">• sign up / log in</text>
+    <text x="324" y="240" font-size="14" fill="#1c2330">• read files, cut chunks</text>
+    <text x="324" y="266" font-size="14" fill="#1c2330">• search your documents</text>
+    <text x="324" y="292" font-size="14" fill="#1c2330">• build the prompt</text>
+    <text x="324" y="318" font-size="14" fill="#1c2330">• keep users' data apart</text>
+
+    <!-- right column -->
+    <path d="M522 220 C 600 220, 600 60, 676 60"  fill="none" stroke="#8a93a6" stroke-width="2.5" marker-end="url(#arr)"/>
+    <path d="M522 235 C 600 235, 600 170, 676 170" fill="none" stroke="#8a93a6" stroke-width="2.5" marker-end="url(#arr)"/>
+    <path d="M522 250 C 600 250, 600 280, 676 280" fill="none" stroke="#8a93a6" stroke-width="2.5" marker-end="url(#arr)"/>
+    <path d="M522 265 C 600 265, 600 390, 676 390" fill="none" stroke="#8a93a6" stroke-width="2.5" marker-end="url(#arr)"/>
+
+    <rect x="680" y="15" width="285" height="90" rx="16" fill="#e6f6ee" stroke="#26946a" stroke-width="2"/>
+    <text x="700" y="46" font-size="17" font-weight="700" fill="#1c2330">Embedding model</text>
+    <text x="700" y="68" font-size="13" fill="#5d6677">bge-small, runs locally</text>
+    <text x="700" y="87" font-size="13" fill="#5d6677">turns text into 384 numbers (its "meaning")</text>
+
+    <rect x="680" y="125" width="285" height="90" rx="16" fill="#e6f6ee" stroke="#26946a" stroke-width="2"/>
+    <text x="700" y="156" font-size="17" font-weight="700" fill="#1c2330">ChromaDB</text>
+    <text x="700" y="178" font-size="13" fill="#5d6677">vector store: the chunks' numbers</text>
+    <text x="700" y="197" font-size="13" fill="#5d6677">answers "which chunks are closest?"</text>
+
+    <rect x="680" y="235" width="285" height="90" rx="16" fill="#e6f6ee" stroke="#26946a" stroke-width="2"/>
+    <text x="700" y="266" font-size="17" font-weight="700" fill="#1c2330">SQLite</text>
+    <text x="700" y="288" font-size="13" fill="#5d6677">users, documents, chunk text,</text>
+    <text x="700" y="307" font-size="13" fill="#5d6677">chat history</text>
+
+    <rect x="680" y="345" width="285" height="90" rx="16" fill="#fff2e3" stroke="#e0832a" stroke-width="2"/>
+    <text x="700" y="376" font-size="17" font-weight="700" fill="#1c2330">LLM (OpenRouter)</text>
+    <text x="700" y="398" font-size="13" fill="#5d6677">cloud service that writes the answer</text>
+    <text x="700" y="417" font-size="13" fill="#5d6677">only sees the few passages we send</text>
+
+    <!-- legend -->
+    <rect x="20" y="410" width="14" height="14" rx="4" fill="#e6f6ee" stroke="#26946a" stroke-width="2"/>
+    <text x="42" y="422" font-size="13" fill="#5d6677">runs on your machine</text>
+    <rect x="20" y="434" width="14" height="14" rx="4" fill="#fff2e3" stroke="#e0832a" stroke-width="2"/>
+    <text x="42" y="446" font-size="13" fill="#5d6677">external service</text>
+  </svg>
+  </div>
+
+  <!-- ============ 2. STORING ============ -->
+  <h2><span class="tag">Part 2</span>Storing a document</h2>
+  <p class="lead">Happens once, when you upload. Example: <strong>northwind_handbook.pdf</strong>, an HR policy.</p>
+  <div class="panel">
+    <div class="steps">
+
+      <div class="step">
+        <div class="num">1</div>
+        <div class="what"><h3>Upload</h3><p>Accepts .pdf or .txt up to 20 MB. The file name is cleaned and the file is saved under your account.</p></div>
+        <div class="eg"><span class="label">Example</span>You drop in <code>northwind_handbook.pdf</code></div>
+      </div>
+
+      <div class="step">
+        <div class="num">2</div>
+        <div class="what"><h3>Read the text</h3><p>PDFs are read page by page. We remember which page each piece of text came from.</p></div>
+        <div class="eg"><span class="label">Example</span>"Full-time employees accrue 2.08 days of paid annual leave for every month worked… Up to five unused days can be carried over into the next calendar year…"</div>
+      </div>
+
+      <div class="step">
+        <div class="num">3</div>
+        <div class="what"><h3>Cut into chunks</h3><p>About 800 characters each, built from whole sentences, never cut mid-sentence. Neighbouring chunks overlap by about 150 characters so nothing on a boundary is lost.</p></div>
+        <div class="eg"><span class="label">Example</span>Chunk 7: <code>…Up to five unused days can be carried over into the next calendar year; any remaining balance above five days expires on 31 March…</code></div>
+      </div>
+
+      <div class="step">
+        <div class="num">4</div>
+        <div class="what"><h3>Turn each chunk into numbers</h3><p>The embedding model reads the chunk and outputs 384 numbers that capture its <em>meaning</em>. Chunks about similar things get similar numbers.</p></div>
+        <div class="eg"><span class="label">Example</span>Chunk 7 → <code>[0.12, −0.04, 0.31, … 384 numbers]</code></div>
+      </div>
+
+      <div class="step">
+        <div class="num">5</div>
+        <div class="what"><h3>Save</h3><p>The numbers go into ChromaDB. The chunk text, page number and owner go into SQLite. A note records which model made the numbers, so a mismatch is caught later.</p></div>
+        <div class="eg"><span class="label">Example</span>ChromaDB: chunk 7's numbers<br>SQLite: chunk 7's text, page, your user id</div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ============ 2b. WHAT ARE THE 384 NUMBERS ============ -->
+  <h2><span class="tag">Side note</span>What are those 384 numbers?</h2>
+  <p class="lead">Each chunk, and each question, becomes <strong>one list of 384 numbers</strong>. It's a position on a "map of meaning".</p>
+  <div class="panel">
+    <div class="map-grid">
+      <svg viewBox="0 0 520 320" role="img" aria-label="A 2D map of meaning">
+        <rect x="1" y="1" width="518" height="318" rx="14" fill="#fbfcfe" stroke="#dde2ea"/>
+        <!-- clusters -->
+        <ellipse cx="150" cy="120" rx="108" ry="78" fill="#eaf0ff" stroke="#3f66e0" stroke-dasharray="5 4"/>
+        <text x="150" y="34" text-anchor="middle" font-size="12" font-weight="700" fill="#3f66e0">time-off rules</text>
+        <ellipse cx="390" cy="222" rx="100" ry="54" fill="#fdecec" stroke="#cf4a4a" stroke-dasharray="5 4"/>
+        <text x="390" y="294" text-anchor="middle" font-size="12" font-weight="700" fill="#cf4a4a">sickness &amp; health</text>
+        <ellipse cx="415" cy="85" rx="85" ry="42" fill="#e6f6ee" stroke="#26946a" stroke-dasharray="5 4"/>
+        <text x="415" y="34" text-anchor="middle" font-size="12" font-weight="700" fill="#26946a">plants &amp; biology</text>
+
+        <!-- points -->
+        <circle cx="115" cy="105" r="6" fill="#3f66e0"/><text x="60" y="126" font-size="11.5" fill="#1c2330">"annual leave carries over"</text>
+        <circle cx="190" cy="90" r="6" fill="#3f66e0"/><text x="130" y="82" font-size="11.5" fill="#1c2330">"unused days expire"</text>
+        <circle cx="365" cy="225" r="6" fill="#cf4a4a"/><text x="285" y="214" font-size="11.5" fill="#1c2330">"doctor's certificate"</text>
+        <circle cx="425" cy="250" r="6" fill="#cf4a4a"/><text x="370" y="270" font-size="11.5" fill="#1c2330">"sick pay"</text>
+        <circle cx="395" cy="70" r="6" fill="#26946a"/><text x="345" y="62" font-size="11.5" fill="#1c2330">"photosynthesis"</text>
+        <circle cx="445" cy="95" r="6" fill="#26946a"/><text x="418" y="115" font-size="11.5" fill="#1c2330">"chlorophyll"</text>
+
+        <!-- question -->
+        <text x="152" y="140" text-anchor="middle" font-size="22" fill="#e0832a">★</text>
+        <text x="152" y="162" text-anchor="middle" font-size="11.5" font-weight="700" fill="#e0832a">your question</text>
+        <text x="152" y="177" text-anchor="middle" font-size="11" fill="#5d6677">"save my unused vacation?"</text>
+        <text x="130" y="312" text-anchor="middle" font-size="11" fill="#5d6677">Real map has 384 directions. We can only draw 2.</text>
+      </svg>
+
+      <ul class="pts">
+        <li><b>Close = similar meaning</b>The question lands right next to the time-off chunks, even though it shares almost no words with them. Search just picks the nearest dots.</li>
+        <li><b>Why 384 and not 2?</b>Meaning has many independent sides: topic, action, kind of thing, tone, and more. More numbers let similar-but-different texts stay apart.</li>
+        <li><b>No single number is readable</b>Number #17 isn't "about vacation". The model learned these itself, and the meaning lives in the whole pattern, like a fingerprint.</li>
+      </ul>
+    </div>
+
+    <table class="mini">
+      <tr><th>Text</th><th>#1</th><th>#2</th><th>#3</th><th>…</th><th>#384</th></tr>
+      <tr><td>"annual leave carries over"</td><td class="n">0.12</td><td class="n">−0.04</td><td class="n">0.31</td><td>…</td><td class="n">0.02</td></tr>
+      <tr><td>"save unused vacation"</td><td class="n">0.10</td><td class="n">−0.02</td><td class="n">0.28</td><td>…</td><td class="n">0.04</td></tr>
+      <tr><td>"doctor's certificate"</td><td class="n">−0.21</td><td class="n">0.33</td><td class="n">0.05</td><td>…</td><td class="n">−0.15</td></tr>
+    </table>
+    <div class="callout">The first two rows have nearly the same numbers, so they mean nearly the same thing. The third is far from both. Values are usually small (about −0.3 to +0.3) and can be negative. Search compares two lists with <strong>cosine similarity</strong>, a score from 0 (unrelated) to 1 (same meaning). The numbers shown are illustrative.</div>
+  </div>
+
+  <!-- ============ 3. ASKING ============ -->
+  <h2><span class="tag">Part 3</span>Asking a question</h2>
+  <p class="lead">Happens every time you chat. Example question: <strong>"Can I save some of my unused vacation for next year?"</strong><br>
+  Note: the document says "annual leave" and "carried over", not "vacation" and "save". Matching by meaning is what makes this work.</p>
+  <div class="panel">
+    <div class="steps">
+
+      <div class="step">
+        <div class="num">1</div>
+        <div class="what"><h3>You ask</h3><p>The question goes to the backend along with your login token, so only <em>your</em> documents are searched.</p></div>
+        <div class="eg"><span class="label">Example</span>"Can I save some of my unused vacation for next year?"</div>
+      </div>
+
+      <div class="step">
+        <div class="num">2</div>
+        <div class="what"><h3>Turn the question into numbers</h3><p>The same embedding model converts the question into 384 numbers, so questions and chunks can be compared directly.</p></div>
+        <div class="eg"><span class="label">Example</span>Question → <code>[0.10, −0.02, 0.28, … ]</code></div>
+      </div>
+
+      <div class="step">
+        <div class="num">3</div>
+        <div class="what"><h3>Find the closest chunks</h3><p>ChromaDB compares the question's numbers with every chunk's numbers and ranks them by similarity (0 to 1). We take the top 4.</p></div>
+        <div class="eg"><span class="label">Example (scores illustrative)</span>
+          <table class="scores">
+            <tr><td><span class="hl">"Up to five unused days can be carried over…"</span></td><td class="ok">0.66</td></tr>
+            <tr><td>"Leave requests longer than two weeks…"</td><td>0.54</td></tr>
+            <tr><td>"A doctor's certificate is required from the fourth day…"</td><td class="no">0.38</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="num">4</div>
+        <div class="what"><h3>Drop weak matches</h3><p>Anything scoring below <strong>0.50</strong> is thrown away. That cut-off was measured on test questions: right chunks scored at least 0.58, unrelated ones at most 0.51.</p></div>
+        <div class="eg"><span class="label">Example</span><span class="ok">0.66 kept</span> · <span class="ok">0.54 kept</span> · <span class="no">0.38 dropped</span></div>
+      </div>
+
+      <div class="step">
+        <div class="num">5</div>
+        <div class="what"><h3>Write the prompt</h3><p>The surviving passages are numbered and sent to the LLM with strict rules: answer only from these, cite them, otherwise say "I don't know".</p></div>
+        <div class="eg"><span class="label">Example</span><code>[1] (northwind_handbook.pdf) Up to five unused days can be carried over…</code></div>
+      </div>
+
+      <div class="step">
+        <div class="num">6</div>
+        <div class="what"><h3>The LLM answers</h3><p>It rewrites the passages as a direct answer. If one free model fails or is rate-limited, the next one in the list is tried.</p></div>
+        <div class="eg"><span class="label">Example</span>"Yes. Up to five unused days carry over into next year; anything above five expires on 31 March. [1]"</div>
+      </div>
+
+      <div class="step">
+        <div class="num">7</div>
+        <div class="what"><h3>You see answer + sources</h3><p>The answer appears with the file, page and match percentage of each source. The exchange is saved to your chat history.</p></div>
+        <div class="eg"><span class="label">Example</span>Source: northwind_handbook.pdf · match 66%</div>
+      </div>
+    </div>
+
+    <div class="branch">
+      <div class="b good">
+        <h4>✅ Answer found in your documents</h4>
+        <p>At least one chunk scored 0.50 or higher → the LLM answers from it, with sources.</p>
+      </div>
+      <div class="b bad">
+        <h4>🚫 Nothing relevant</h4>
+        <p>Question: <em>"What is the CEO's favourite colour?"</em><br>Best chunk scores ≈ 0.40, below 0.50, so <strong>nothing is sent to the LLM</strong>.</p>
+        <div class="ans">"I couldn't find anything relevant in your documents."<br><span style="color:var(--muted);font-size:13px">No cost, no made-up answer.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 4. WHY ============ -->
+  <h2><span class="tag">Why it matters</span>Old search vs. meaning-based search</h2>
+  <p class="lead">Measured on 27 test questions: did the right chunk appear in the top 3 results? (hit@3)</p>
+  <div class="two">
+    <div class="vs old">
+      <h4>Before: hash "embedding"</h4>
+      <div class="big">52%</div>
+      <p>Every word was scrambled into a random bucket. "vacation" and "annual leave" had nothing in common, so only questions that reused the document's exact words worked.</p>
+    </div>
+    <div class="vs new">
+      <h4>Now: bge-small semantic model</h4>
+      <div class="big">96%</div>
+      <p>A trained model places similar meanings close together. "vacation" ≈ "annual leave", "save" ≈ "carry over". It also says "I don't know" when nothing matches.</p>
+    </div>
+  </div>
+
+  <footer>Scores and example answers are illustrative. The question, the document text and the percentages above come from this project's evaluation set (<code>eval/</code>).</footer>
+</div>
+</body>
+</html>
